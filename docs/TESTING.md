@@ -1,36 +1,32 @@
-# Testing 1.1.0 on an original K132
+# Testing on the original Cardputer K132
 
-Record the build hash and launcher version. Use a spare microSD card and disposable text. Keep the previous working image and a private backup.
+Use disposable data and a spare microSD. Keep the previous working image and a private backup. Never post vaults, passwords, recovery files or device identifiers.
 
-## Check password visibility
+## Check USB typing
 
-1. On **Settings → Pass mask**, select **2 seconds**, restart and check that the same choice appears. Open a disposable saved password. Press **v** and verify that it hides after about two seconds. Press **v** twice to hide it immediately.
-2. Create a dummy entry. Confirm that the full 20-character suggestion appears. Edit a longer password past 20 and 40 characters, move the caret across rows and reopen the saved value. The wrap should add no characters.
-3. Select **Off (saved)**, then cancel the confirmation with G0. Confirm that the previous timer still applies. Repeat and accept. The password preview and detail should now be visible. Master entry should still show asterisks.
-4. Choose **Off (all)** using only a disposable vault. Confirm that the master prompt says **Master visible** and shows the text. Return to **5 seconds** before the remaining checks. No visibility change should send a USB keystroke.
+1. Set the same keyboard layout on the host and Cardputer. For the fixed sample use English (US) with host Caps Lock off.
+2. Open a blank document or download the [offline checker](../tools/USB-Check.html) and open it locally. Focus the sample field. Choose **Settings → USB test** and press **OK** once.
+3. Expect `BbZzCcMm%5@#"?` exactly once, without Enter. Check that cancel, unplugging and reconnecting never type on their own.
+4. Compare connecting with the switch off, connecting after starting on battery and reconnecting while powered. Report the [sample result](../.github/ISSUE_TEMPLATE/usb-test.md) for each separately.
 
-## Check privacy and recovery
+## Check the editor and vault
 
-1. With USB disconnected, open Settings. Select **Vault lock**, move to a different choice, press G0 and confirm the old setting remains. Then deliberately set a 30-second lock for this test. Restore your preferred setting afterwards.
-2. Create two disposable vaults with distinct names on a spare card. In timed mode, check for asterisks during master password entry, confirmation and opening. Account password editing should be visible. Never use a real secret.
-3. Put two identical dummy entries in the first vault. Open **Pass**. It should start hidden. Press **v**, wait five seconds and check that it hides again. Press **v** twice to check manual hiding. Back out and reopen the field. It should be hidden.
-4. Edit the second entry's note and save. Close and reopen the vault. Verify only the second note changed. Open the empty vault and check that it has no previous entries.
-5. In the first vault, start another edit and let the lock expire. Wake the screen. Confirm that the field has disappeared, reopening requires the master password, and the pending edit was discarded.
-6. Check a disposable copy on a separate already-full test card if available. Confirm a failed save closes the session and preserves the previous data. Stop and keep all files if recovery siblings appear. Do not intentionally pull power or remove a card during a write.
-7. Use the [USB checklist](RELEASE.md#3-run-the-bench-tests) separately. Record the host, keyboard layout, score out of 14 and whether any text appeared on connect, cancel or reconnect. Record battery-first behavior separately.
+- Open **Settings → Editor test**. From the end of `Cardpter`, press **Fn + Left** three times. Release Fn, insert `u` and press **OK**.
+- Create two disposable vaults. Edit one of two identical entries, save, reopen and check that only the intended entry changed. Check that switching vaults clears the previous selection.
+- Verify the password reveal timer and vault lock after a restart. Let an edit time out, then check that unlocking requires the master password and the unfinished edit is gone. See [visibility settings](../SECURITY.md).
 
-Report only pass, fail or untested for each check. Keep all files and passwords private.
+## If a save fails
 
-## Check the editor
+Stop editing and preserve all versions privately. A `.vault.next` file may contain a staged save. A `.vault.prev` file may contain the prior version. Keep the original as well. Do not delete or overwrite any of them. Test recovery only on copies.
 
-1. Open **Settings → Editor test**. From `Cardpter`, move three places left with Fn held. Release Fn, insert `u` and confirm. Expect **Correct!**. Repeat and cancel with G0. Neither path should type on the host.
-2. In a dummy note, type `0123456789abcdefghij,/`. Hold Fn with each arrow to reach both ends. Check that the line scrolls, the caret stops at the ends and releasing Fn before the arrow inserts nothing. Insert a character in the middle and undo it with DEL.
-3. With **DEL clears** showing on a suggested value, move left once and press DEL. Only the character left of the caret should disappear. Check that a new untouched suggestion clears with one DEL.
-4. Create two identical dummy entries. Find them by editing a search query in the middle. Select the second match, change its note, save, close and reopen the vault. Verify that only the selected entry changed.
-5. Let a dummy edit time out with the caret in the middle. Wake the device and verify that the vault is locked, the field is hidden and the edit was discarded.
+## Run the automated checks
 
-## Using a disposable vault
+After [building the application](../README.md#build-from-source), use Python 3.12, Node.js and a C++17 compiler with AddressSanitizer and UndefinedBehaviorSanitizer.
 
-Create a vault with dummy data, add an entry and reopen it from microSD. In **My Passwords**, select the entry, select **User**, **Pass** or **Note**, then check the displayed field and layout. With the intended document focused, press **OK** on the detail screen to send that field. The app emits keyboard events, keeps the clipboard untouched and sends no final Enter. Press **m** to edit.
+```sh
+python tools/check-build.py
+node tests/host/usb-check.test.cjs
+CXX=clang++ sh tests/host/run.sh
+```
 
-The input changes do not repair previously saved text. A literal `5` saved by an older version cannot be distinguished from a substituted `%`. The app never guesses or rewrites those values. Output is limited to printable ASCII that has a mapping in the chosen table. Keyboard layouts, modifier states, dead keys and host input methods still affect the result.
+The [CI workflow](../.github/workflows/checks.yml) includes the host Mbed TLS round trip and the USB probe build. Host checks cannot confirm device behavior.
