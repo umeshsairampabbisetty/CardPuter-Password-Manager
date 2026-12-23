@@ -17,6 +17,10 @@ Use **dummy credentials only** while security review is pending. Account passwor
 
 On the field screen, **OK** types the selected value into the active window, even when masked. If your Mac misses the keyboard after a battery start, connect the USB data cable with the Cardputer switch **OFF**.
 
+## Development build
+
+1.2.0-rc2 opens the SD browser directly. Choose **V2** (recommended, `.vaultv2`) or **Original** (faster, less secure, `.vault`). After unlocking an original vault, choose **Upgrade** to make a separate V2 copy or **Continue** to edit the original. RC1 `.vlt2` files still open. See [migration limits](SECURITY.md#120-rc2-storage) and [device checks](docs/TESTING.md) before testing.
+
 ## Build from source
 
 With PlatformIO Core 6.1.18 installed, run `pio run -e m5stack-stamps3` from the project root. The app is in `.pio/build/m5stack-stamps3/firmware.bin`.

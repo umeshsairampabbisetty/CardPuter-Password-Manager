@@ -22,7 +22,7 @@ Entry EntryService::findEntryById(const std::string& id) {
     return entry;
 }
 
-std::vector<Entry> EntryService::getAllEntries() {
+const std::vector<Entry>& EntryService::getAllEntries() {
     return repository.getAllEntries();
 }
 

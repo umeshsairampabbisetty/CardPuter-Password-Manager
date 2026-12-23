@@ -12,7 +12,15 @@ public:
     enum class DisplayMode { Text, Masked, VisiblePassword };
     explicit LineEditor(const std::string& initial = "", bool clearSuggestion = false,
                         DisplayMode mode = DisplayMode::Text)
-        : value(initial), cursor(initial.size()), suggestion(clearSuggestion && !initial.empty()), mode(mode) {}
+        : value(initial), cursor(initial.size()), suggestion(clearSuggestion && !initial.empty()), mode(mode) {
+        if (mode != DisplayMode::Text) value.reserve(128);
+    }
+    ~LineEditor() {
+        if (mode != DisplayMode::Text) {
+            volatile char* p = value.data();
+            for (size_t i=0; i<value.size(); ++i) p[i]=0;
+        }
+    }
 
     const std::string& text() const { return value; }
     size_t position() const { return cursor; }

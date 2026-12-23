@@ -1,4 +1,5 @@
 #include "SdService.h"
+#include "ProtectedVault.h"
 #include <Esp.h>
 
 SdService::SdService() {}
@@ -98,7 +99,7 @@ std::vector<uint8_t> SdService::readBinaryFile(const std::string& filePath) {
     if (!file || file.isDirectory()) return {};
     const size_t size = file.size();
     // Reject files that cannot fit even the input buffer before allocating.
-    if (!size || size > ESP.getMaxAllocHeap()) {
+    if (!size || size > vault2::Session::MaxData + vault2::Session::Overhead || size > ESP.getMaxAllocHeap()) {
         file.close();
         return {};
     }
@@ -174,7 +175,8 @@ bool SdService::deleteFile(const std::string& filePath) {
 
 bool SdService::validateVaultFile(const std::string& filePath) {
     // Vérifie si l'extension correspond à un fichier de coffre
-    return getFileExt(filePath) == "vault";
+    const auto ext = getFileExt(filePath);
+    return ext == "vault" || ext == "vaultv2" || ext == "vlt2";
 }
 
 std::string SdService::getFileExt(const std::string& path) {

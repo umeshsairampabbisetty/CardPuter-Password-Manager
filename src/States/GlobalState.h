@@ -4,6 +4,7 @@
 #include <cstdint>
 #include "PasswordMask.h"
 #include <string>
+#include <vector>
 
 class GlobalState {
 private:
@@ -42,7 +43,7 @@ private:
 
     // Last Vault
     std::string loadedVaultPath = "";
-    std::string loadedVaultPassword = "";
+    void (*clearKey)() = nullptr;
     bool vaultIsLocked = false;
 
     // Last Entry username
@@ -133,13 +134,18 @@ public:
 
     // Accesseurs pour les informations du dernier coffre chargé
     const std::string& getLoadedVaultPath() const { return loadedVaultPath; }
-    const std::string& getLoadedVaultPassword() const { return loadedVaultPassword; }
+    void onVaultLock(void (*handler)()) { clearKey = handler; }
     bool getVaultIsLocked() const { return vaultIsLocked; }
 
     // Mutateurs pour les informations du dernier coffre chargé
-    void setLoadedVaultPath(const std::string& path) { loadedVaultPath = path; }
-    void setLoadedVaultPassword(const std::string& password) { loadedVaultPassword = password; }
-    void setVaultIsLocked(bool locked) { vaultIsLocked = locked; }
+    void setLoadedVaultPath(const std::string& path) {
+        if (path.empty() && clearKey) clearKey();
+        loadedVaultPath = path;
+    }
+    void setVaultIsLocked(bool locked) {
+        if (locked && clearKey) clearKey();
+        vaultIsLocked = locked;
+    }
 
     // Accesseurs pour les temps d'inactivité
     uint32_t getInactivityBrightnessTimeout() const { return inactivityBrightnessTimeout; }

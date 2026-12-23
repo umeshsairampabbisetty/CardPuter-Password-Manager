@@ -8,6 +8,23 @@
 namespace vault_storage {
 enum class Result { Saved, Failed, NeedsReview, SavedWithPrevious };
 
+template<class Filesystem>
+bool matchesFile(Filesystem& fs, const std::string& path, const std::vector<uint8_t>& bytes) {
+    // Verify after close, with bounded temporary RAM on the original K132.
+    auto check = fs.open(path.c_str(), "r");
+    bool matches = check && check.size() == bytes.size();
+    uint8_t block[256];
+    for (size_t offset = 0; matches && offset < bytes.size();) {
+        const size_t left = bytes.size() - offset;
+        const size_t count = left < sizeof(block) ? left : sizeof(block);
+        matches = check.read(block, count) == count &&
+                  std::memcmp(bytes.data() + offset, block, count) == 0;
+        offset += count;
+    }
+    check.close();
+    return matches;
+}
+
 // Single writer. Keep both siblings in the same directory as the vault.
 // FAT renames are not a power-loss guarantee. Never consume an old sibling
 // automatically, since it may be the user's only recoverable copy.
@@ -30,25 +47,15 @@ Result save(Filesystem& fs, const std::string& path,
     output.close();
     if (written != bytes.size()) return cancel();
 
-    // Verify after close, with bounded temporary RAM on the original K132.
-    auto check = fs.open(next.c_str(), "r");
-    bool matches = check && check.size() == bytes.size();
-    uint8_t block[256];
-    for (size_t offset = 0; matches && offset < bytes.size();) {
-        const size_t left = bytes.size() - offset;
-        const size_t count = left < sizeof(block) ? left : sizeof(block);
-        matches = check.read(block, count) == count &&
-                  std::memcmp(bytes.data() + offset, block, count) == 0;
-        offset += count;
-    }
-    check.close();
-    if (!matches) return cancel();
+    if (!matchesFile(fs, next, bytes)) return cancel();
+
 
     if (replace && !fs.rename(path.c_str(), prev.c_str())) return cancel();
     if (!fs.rename(next.c_str(), path.c_str())) {
         if (replace && !fs.rename(prev.c_str(), path.c_str())) return Result::NeedsReview;
         return cancel();
     }
+    if (!matchesFile(fs, path, bytes)) return Result::NeedsReview;
     if (replace && !fs.remove(prev.c_str())) return Result::SavedWithPrevious;
     return Result::Saved;
 }

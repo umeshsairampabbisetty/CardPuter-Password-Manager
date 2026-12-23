@@ -26,7 +26,7 @@ std::string StringPromptSelector::accountPassword(const std::string& title,
 std::string StringPromptSelector::secret(const std::string& title, const std::string& label,
                                          const std::string& initial, bool suggested) {
     const bool hide = globalState.getPasswordMask().hideMaster;
-    return run(title, hide ? label : "Master visible", initial, false, true, false, 3, suggested,
+    return run(title, hide ? label : "Master visible", initial, true, true, false, 3, suggested,
                hide ? LineEditor::DisplayMode::Masked : LineEditor::DisplayMode::VisiblePassword);
 }
 
@@ -45,7 +45,7 @@ std::string StringPromptSelector::run(const std::string& title, const std::strin
         idle.update();
         if (idle.getVaultIsLocked()) return {};
         const char key = input.editKey();
-        if (key == KEY_NONE) continue;
+        if (key == KEY_NONE || idle.consumeWake()) continue;
         if (key == KEY_OK && line.text().size() >= minLength) return line.text();
         if (backButton && (key == KEY_ESC_CUSTOM ||
             (isalnumOnly && (key == KEY_ARROW_LEFT || key == KEY_BACKTICK)))) return {};

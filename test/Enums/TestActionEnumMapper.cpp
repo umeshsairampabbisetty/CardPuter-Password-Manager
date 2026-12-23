@@ -5,7 +5,7 @@
 #include "../src/Enums/ActionEnum.h"
 
 void test_action_enum_to_string() {
-    TEST_ASSERT_EQUAL_STRING("Open Vault", ActionEnumMapper::toString(ActionEnum::OpenVault).c_str());
+    TEST_ASSERT_EQUAL_STRING("Open SD Vault", ActionEnumMapper::toString(ActionEnum::OpenVault).c_str());
     TEST_ASSERT_EQUAL_STRING("Close Vault", ActionEnumMapper::toString(ActionEnum::CloseVault).c_str());
     TEST_ASSERT_EQUAL_STRING("Unknown Action", ActionEnumMapper::toString(static_cast<ActionEnum>(999)).c_str());
 }
@@ -17,7 +17,7 @@ void test_action_enum_get_action_names() {
         ActionEnum::ShowHelp
     };
     std::vector<std::string> expected = {
-        "Open Vault",
+        "Open SD Vault",
         "Create Vault",
         "Show Help"
     };

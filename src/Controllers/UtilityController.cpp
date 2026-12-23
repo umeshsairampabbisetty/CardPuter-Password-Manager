@@ -76,6 +76,12 @@ bool UtilityController::handleUsbTyping(const std::string& text) {
     return false;
 }
 
+bool UtilityController::saveSetting(const std::string& key, const std::string& value) {
+    if (nvsService.saveString(key, value)) return true;
+    display.subMessage("Setting not saved", 1600);
+    return false;
+}
+
 bool UtilityController::chooseKeyboardLayout() {
     auto layouts = KeyboardLayoutMapper::getAllLayoutNames();
     const auto& current = globalState.getSelectedKeyboardLayout();
@@ -86,9 +92,9 @@ bool UtilityController::chooseKeyboardLayout() {
                                                   "Match host layout", "OK to select");
     if (choice < 0 || static_cast<size_t>(choice) >= layouts.size()) return false;
     const auto& name = layouts[choice];
+    if (!saveSetting(globalState.getNvsKeyboardLayout(), name)) return false;
     usbService.setLayout(KeyboardLayoutMapper::toLayout(name));
     globalState.setSelectedKeyboardLayout(name);
-    nvsService.saveString(globalState.getNvsKeyboardLayout(), name);
     return true;
 }
 
@@ -109,10 +115,7 @@ void UtilityController::choosePasswordMask() {
         if (!mode.hideSaved() && !confirmationSelector.select(
             mode.hideMaster ? "Saved passwords" : "Includes master!",
             mode.hideMaster ? "Show saved passwords?" : "Show ALL passwords?")) return;
-        if (!nvsService.saveString(PasswordMask::key, mode.id)) {
-            display.subMessage("Setting not saved", 1600);
-            return;
-        }
+        if (!saveSetting(PasswordMask::key, mode.id)) return;
         globalState.setPasswordMask(mode.id);
         return;
     }
@@ -208,23 +211,23 @@ bool UtilityController::handleGeneralSettings() {
             selectedIndex = horizontalSelector.select("Screen Brightness", brightnessValues, "Choose brightness", "OK selects, G0 backs");
             if (selectedIndex < 0 || static_cast<size_t>(selectedIndex) >= brightnessValues.size()) continue;
             uint8_t brightness = std::stoi(brightnessValues[selectedIndex]);
+            if (!saveSetting(globalState.getNvsScreenBrightness(), brightnessValues[selectedIndex])) continue;
             globalState.setSelectedScreenBrightness(brightness);
-            nvsService.saveString(globalState.getNvsScreenBrightness(), brightnessValues[selectedIndex]);
             display.setBrightness(brightness);
             settings[verticalIndex] = brightnessValues[selectedIndex];
 
         } else if (selectedSetting == "Screen off")  {
             selectedIndex = horizontalSelector.select("Screen Off", timeLabels, "Turn off inactivity", "OK selects, G0 backs");
             if (selectedIndex < 0 || static_cast<size_t>(selectedIndex) >= timeValues.size()) continue;
+            if (!saveSetting(globalState.getNvsInactivityScreenTimeout(), timeLabels[selectedIndex])) continue;
             globalState.setInactivityScreenTimeout(timeValues[selectedIndex]);
-            nvsService.saveString(globalState.getNvsInactivityScreenTimeout(), timeLabels[selectedIndex]);
             settings[verticalIndex] = timeLabels[selectedIndex];
 
         } else if (selectedSetting == "Vault lock") {
             selectedIndex = horizontalSelector.select("Vault Lock", timeLabels, "Lock vault inactivity", "OK selects, G0 backs");
             if (selectedIndex < 0 || static_cast<size_t>(selectedIndex) >= timeValues.size()) continue;
+            if (!saveSetting(globalState.getNvsInactivityLockTimeout(), timeLabels[selectedIndex])) continue;
             globalState.setInactivityLockTimeout(timeValues[selectedIndex]);
-            nvsService.saveString(globalState.getNvsInactivityLockTimeout(), timeLabels[selectedIndex]);
             settings[verticalIndex] = timeLabels[selectedIndex];
         }
     }

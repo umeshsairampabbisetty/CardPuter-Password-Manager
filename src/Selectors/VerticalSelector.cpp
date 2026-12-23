@@ -55,6 +55,7 @@ int VerticalSelector::select(
         }
         const char key = searchBar ? input.editKey() : input.handler();
         if (key == KEY_NONE) continue;
+        if (handleInactivity && inactivityManager.consumeWake()) continue;
         if (key == KEY_CARET_LEFT || key == KEY_CARET_RIGHT) {
             if (searchBar && query.edit(key, 128, true)) {
                 if (handleInactivity) inactivityManager.reset();

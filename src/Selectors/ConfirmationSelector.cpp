@@ -14,7 +14,8 @@ bool ConfirmationSelector::select(const std::string& title, const std::string& d
         idle.update();
         if (idle.getVaultIsLocked()) return false;
         key = input.handler();
-        if (key != KEY_NONE) idle.reset();
+        if (key == KEY_NONE || idle.consumeWake()) continue;
+        idle.reset();
         if (key == KEY_OK) {
             return true;
         }

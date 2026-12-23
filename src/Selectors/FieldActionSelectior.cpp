@@ -27,12 +27,12 @@ ActionEnum FieldActionSelector::select(const std::string& label, const std::stri
             return ActionEnum::None;
         }
 
-        if (visible && static_cast<uint32_t>(millis() - shownAt) >= mode.seconds * 1000u) hide();
+        if (visible && (inactivityManager.screenOff() ||
+            static_cast<uint32_t>(millis() - shownAt) >= mode.seconds * 1000u)) hide();
         key = input.handler();
 
-        if (key != KEY_NONE) {
-            inactivityManager.reset();
-        }
+        if (key == KEY_NONE || inactivityManager.consumeWake()) continue;
+        inactivityManager.reset();
 
         if (timed && (key == 'v' || key == 'V')) {
             if (visible) hide();
@@ -44,7 +44,7 @@ ActionEnum FieldActionSelector::select(const std::string& label, const std::stri
             continue;
         }
         // Cover the value before editing, leaving or dispatching a USB request.
-        if (visible && key != KEY_NONE) hide();
+        if (visible) hide();
         switch (key) {
             case KEY_BACKTICK:
             case KEY_ESC_CUSTOM:

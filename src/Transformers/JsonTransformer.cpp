@@ -175,6 +175,7 @@ std::string JsonTransformer::mergeEntriesAndCategoriesToJson(const std::vector<E
     if (doc.overflowed()) return {};
     std::string jsonContent;
     const size_t required = measureJson(doc);
+    jsonContent.reserve(required);
     if (serializeJson(doc, jsonContent) != required || jsonContent.size() != required) return {};
     return jsonContent;
 }

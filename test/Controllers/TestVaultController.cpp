@@ -113,6 +113,7 @@ void test_handleVaultCreation() {
                                jsonTransformer, modelTransformer);
 
     // Vault Name
+    mockInput.enqueueKey(KEY_OK); // V2
     mockInput.enqueueKey('U');
     mockInput.enqueueKey('n');
     mockInput.enqueueKey('i');
@@ -123,31 +124,13 @@ void test_handleVaultCreation() {
     mockInput.enqueueKey('t');
     mockInput.enqueueKey(KEY_OK);
 
-    // Ensure UnitTest vault file is deleted before create a new one
-    auto unitTestVaultPath = globalState.getDefaultVaultPath() + "/UnitTest.vault";
-    sdService.begin();
-    if (sdService.isFile(unitTestVaultPath)) {
-        mockInput.enqueueKey(KEY_OK); // confirm deletion during creation process
-    }
-    sdService.close();
-
-
+    // Use an empty disposable card. Creation never replaces a file.
     // Pass1
-    mockInput.enqueueKey('M');
-    mockInput.enqueueKey('y');
-    mockInput.enqueueKey('P');
-    mockInput.enqueueKey('a');
-    mockInput.enqueueKey('s');
-    mockInput.enqueueKey('s');
+    for (char c : std::string("Fixture-only-29%")) mockInput.enqueueKey(c);
     mockInput.enqueueKey(KEY_OK);
 
     // Pass2
-    mockInput.enqueueKey('M');
-    mockInput.enqueueKey('y');
-    mockInput.enqueueKey('P');
-    mockInput.enqueueKey('a');
-    mockInput.enqueueKey('s');
-    mockInput.enqueueKey('s');
+    for (char c : std::string("Fixture-only-29%")) mockInput.enqueueKey(c);
     mockInput.enqueueKey(KEY_OK);
 
     bool result = controller.handleVaultCreation();
@@ -179,8 +162,6 @@ void test_handleVaultLoading() {
                                nvsService, categoryService, entryService, cryptoService,
                                jsonTransformer, modelTransformer);
 
-    // Sélectionner "Load SD Vault"
-    mockInput.enqueueKey(KEY_OK);
 
     // File name in search box
     mockInput.enqueueKey('U');
@@ -194,12 +175,7 @@ void test_handleVaultLoading() {
     mockInput.enqueueKey(KEY_OK);
 
     // Password
-    mockInput.enqueueKey('M');
-    mockInput.enqueueKey('y');
-    mockInput.enqueueKey('P');
-    mockInput.enqueueKey('a');
-    mockInput.enqueueKey('s');
-    mockInput.enqueueKey('s');
+    for (char c : std::string("Fixture-only-29%")) mockInput.enqueueKey(c);
     mockInput.enqueueKey(KEY_OK);
 
     bool result = controller.handleVaultLoading();
@@ -236,8 +212,7 @@ void test_handleVaultSave() {
     std::vector<Category> cats = {Category()};
     entryService.setEntries(entries);
     categoryService.setCategories(cats);
-    globalState.setLoadedVaultPath(globalState.getDefaultVaultPath() + "/UnitTest.vault");
-    globalState.setLoadedVaultPassword("MyPass");
+    globalState.setLoadedVaultPath(globalState.getDefaultVaultPath() + "/UnitTest.vaultv2");
 
     bool result = controller.handleVaultSave();
 
@@ -271,8 +246,7 @@ void test_handleVaultSave_maxEntries() {
 
     // Max entries limit
     auto entryLimit = globalState.getMaxSavedPasswordCount();
-    globalState.setLoadedVaultPath(globalState.getDefaultVaultPath() + "/UnitTest.vault");
-    globalState.setLoadedVaultPassword("MyPass");
+    globalState.setLoadedVaultPath(globalState.getDefaultVaultPath() + "/UnitTest.vaultv2");
     
     // Full vector of entries
     for (size_t i = 0; i < entryLimit; i++) {

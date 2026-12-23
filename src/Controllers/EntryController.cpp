@@ -91,6 +91,10 @@ bool EntryController::handleEntryCreation() {
     }
 
     auto randomPassword = cryptoService.generateRandomString(20);
+    if (randomPassword.empty()) {
+        display.subMessage("Restart required", 2000);
+        return false;
+    }
     auto username = stringPromptSelector.select("Username or Email", "Enter username", lastUsername, false, true, false, 3, true);
     if (globalState.getVaultIsLocked()) return false;
     display.subMessage("Loading...", 300); // avoid rendering too fast after OK input

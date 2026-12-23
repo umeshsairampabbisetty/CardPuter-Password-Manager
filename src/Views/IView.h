@@ -16,6 +16,10 @@ public:
     virtual uint8_t getBrightness() = 0;
     virtual void topBar(const std::string& title, bool submenu, bool searchBar) = 0;
     virtual void horizontalSelection(const std::vector<std::string>& options, uint16_t selectedIndex, const std::string& description1="", const std::string& description2="", const std::vector<std::string>& icons={}) = 0;
+    virtual void pairedSelection(const std::vector<std::string>& options, uint16_t index,
+                                 const std::string& left, const std::string& right) {
+        horizontalSelection(options, index, left, right);
+    }
     virtual void verticalSelection(const std::vector<std::string>& options, uint16_t selectedIndex, size_t visibleRows = 4, const std::vector<std::string>& optionLabels = {}, const std::vector<std::string>& shortcuts = {}, bool visibleMention=false) = 0;
     virtual void value(std::string label, std::string val) = 0; 
     virtual void subMessage(std::string message, int delayMs) = 0;

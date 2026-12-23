@@ -4,7 +4,6 @@
 #include <string>
 #include <vector>
 #include <cstdint>
-#include <stdexcept>
 #include <mbedtls/aes.h>
 #include <mbedtls/entropy.h>
 #include <mbedtls/ctr_drbg.h>
@@ -14,7 +13,11 @@
 class CryptoService {
 public:
     CryptoService();
+    static bool startRandom();
+    static bool randomBytes(uint8_t* output, size_t size);
 
+    // Legacy file operations return an empty result on invalid input or library failure.
+    // Never persist an empty result.
     // Key derivation and passphrase handling
     std::vector<uint8_t> deriveKeyFromPassphrase(const std::string& passphrase, const std::string& salt, size_t keySize);
     
@@ -25,6 +28,8 @@ public:
     // Passphrase-based encryption/decryption of private data
     std::vector<uint8_t> encryptWithPassphrase(const std::string& data, const std::string& passphrase, const std::vector<uint8_t>& salt);
     std::string decryptWithPassphrase(const std::vector<uint8_t>& encryptedData, const std::string& passphrase, const std::vector<uint8_t>& salt);
+
+    std::vector<uint8_t> encryptLegacyPayload(const std::string& text, const std::vector<uint8_t>& key);
 
     // Utility
     std::vector<uint8_t> generateChecksum(const std::string& data, size_t size);
