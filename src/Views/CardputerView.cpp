@@ -35,7 +35,7 @@ void CardputerView::welcome(uint8_t defaultBrightness) {
 #ifdef CARDPUTER_USB_PROBE
     Display->print("USB probe");
 #else
-    Display->print("1.1.0");
+    Display->print("1.2.0-rc2");
 #endif
     Display->setCursor(126, 92);
     Display->print("Base by geo-tp");
@@ -87,6 +87,35 @@ void CardputerView::topBar(const std::string& title, bool submenu, bool searchBa
         Display->setCursor(offsetX, marginY);
         Display->print(truncatedTitle.c_str());
     }
+}
+
+void CardputerView::pairedSelection(const std::vector<std::string>& options, uint16_t index,
+                                    const std::string& left, const std::string& right) {
+    clearMainView(5);
+    for (int i=0; i<2; ++i) {
+        const int x = 6 + 116*i;
+        const bool chosen = index == i;
+        Display->fillRoundRect(x, 40, 112, 32, 5, chosen ? PRIMARY_COLOR : RECT_COLOR_DARK);
+        Display->drawRoundRect(x, 40, 112, 32, 5, PRIMARY_COLOR);
+        Display->setTextSize(TEXT_WIDE);
+        Display->setTextColor(chosen ? BACKGROUND_COLOR : TEXT_COLOR);
+        Display->setCursor(x + (112 - Display->textWidth(options[i].c_str()))/2, 56);
+        Display->print(options[i].c_str());
+        Display->setTextSize(TEXT_SMALL);
+        Display->setTextColor(TEXT_COLOR);
+        const auto& label = i ? right : left;
+        const auto split = label.find('\n');
+        const auto top = label.substr(0, split);
+        const auto bottom = split == std::string::npos ? "" : label.substr(split+1);
+        Display->setCursor(x + (112 - Display->textWidth(top.c_str()))/2, 85);
+        Display->print(top.c_str());
+        Display->setCursor(x + (112 - Display->textWidth(bottom.c_str()))/2, 99);
+        Display->print(bottom.c_str());
+    }
+    Display->setTextColor(PRIMARY_COLOR);
+    Display->setCursor(19, 120);
+    Display->print("< > choose    OK select    G0 back");
+    Display->setTextSize(TEXT_MEDIUM);
 }
 
 void CardputerView::horizontalSelection(
@@ -399,8 +428,6 @@ void CardputerView::editLine(const LineEditor& line, size_t minLength) {
         Display->print("DEL clears");
     } else {
         Display->fillRect(83, 96, 70, 19, BACKGROUND_COLOR);
-        Display->setCursor(85, 105);
-        Display->print((std::to_string(line.position()) + "/" + std::to_string(line.text().size())).c_str());
     }
     const bool canConfirm = line.text().size() >= minLength;
     Display->fillRoundRect(167, 95, 52, 20, 4, canConfirm ? PRIMARY_COLOR : RECT_COLOR_DARK);

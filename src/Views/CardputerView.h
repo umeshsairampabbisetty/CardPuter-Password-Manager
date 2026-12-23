@@ -37,6 +37,8 @@ public:
     uint8_t getBrightness() override;
     void welcome(uint8_t defaultBrightness=140);
     void topBar(const std::string& title, bool submenu, bool searchBar) override;
+    void pairedSelection(const std::vector<std::string>& options, uint16_t index,
+                         const std::string& left, const std::string& right) override;
     void horizontalSelection(const std::vector<std::string>& options, uint16_t selectedIndex, const std::string& description1="", const std::string& description2="", const std::vector<std::string>& icons={});
     void verticalSelection(
         const std::vector<std::string>& options,

@@ -1,4 +1,110 @@
 #include "VaultController.h"
+#include <Services/ProtectedVault.h>
+#include <mbedtls/sha256.h>
+
+namespace {
+using Bytes = std::vector<uint8_t>;
+using namespace vault2;
+
+Session vaultKey(CryptoService::randomBytes);
+View bytes(const Bytes& data) { return {data.data(), data.size()}; }
+View bytes(const std::string& data) {
+    return {reinterpret_cast<const Byte*>(data.data()), data.size()};
+}
+struct Clear {
+    std::string& text;
+    ~Clear() { if (!text.empty()) mbedtls_platform_zeroize(text.data(), text.size()); }
+};
+// Only original .vault files use this session. Never write V2 data as legacy.
+struct OriginalSession {
+    Bytes key, salt;
+    Byte revision[32]{};
+    void lock() {
+        if (!key.empty()) mbedtls_platform_zeroize(key.data(), key.size());
+        key.clear();
+        salt.clear();
+        mbedtls_platform_zeroize(revision, sizeof revision);
+    }
+    bool start(CryptoService& crypto, const std::string& secret, const Bytes& fileSalt) {
+        lock();
+        if (fileSalt.size()!=16) return false;
+        salt=fileSalt;
+        key=crypto.deriveKeyFromPassphrase(secret, std::string(salt.begin(),salt.end()),16);
+        return key.size()==16;
+    }
+    bool remember(const Bytes& file) {
+        return !file.empty() && !mbedtls_sha256_ret(file.data(),file.size(),revision,0);
+    }
+    bool matches(const Bytes& file) const {
+        Byte digest[32];
+        return !file.empty() && !mbedtls_sha256_ret(file.data(),file.size(),digest,0)
+            && !std::memcmp(digest,revision,sizeof revision);
+    }
+} original;
+
+void lockBoth() { vaultKey.lock(); original.lock(); }
+
+struct CloseOnFailure {
+    bool accepted = false;
+    ~CloseOnFailure() { if (!accepted) lockBoth(); }
+};
+bool newPassword(StringPromptSelector& prompt, IView& display, Password& password) {
+    auto first = prompt.secret("New master", "15+ characters");
+    Clear clearFirst{first};
+    if (first.empty()) return false;
+    if (first.size() < 15) {
+        display.subMessage("Minimum 15 chars", 2000);
+        return false;
+    }
+    auto second = prompt.secret("Confirm master", "Repeat password");
+    Clear clearSecond{second};
+    if (first != second) {
+        display.subMessage("Do not match", 2000);
+        return false;
+    }
+    return password.set(bytes(first));
+}
+
+// Recheck the source immediately before committing. Never replace on create.
+struct Writer final : Sink {
+    SdService& sd;
+    const std::string& path;
+    const Bytes* expected;
+    vault_storage::Result result = vault_storage::Result::Failed;
+    Writer(SdService& sd, const std::string& path, const Bytes* old = nullptr)
+        : sd(sd), path(path), expected(old) {}
+    Commit write(View data, bool replace) override {
+        using vault_storage::Result;
+        if (replace != (expected != nullptr)) return Commit::Failed;
+        if (replace ? sd.readBinaryFile(path) != *expected : sd.isFile(path)) return Commit::Failed;
+        const Bytes record(data.data, data.data + data.size);
+        result = sd.saveVault(path, record, replace);
+        if (result == Result::Failed) return Commit::Failed;
+        if (result == Result::NeedsReview) {
+            result = Result::NeedsReview;
+            return Commit::Review;
+        }
+        return result == Result::Saved ? Commit::Saved : Commit::SavedWithPrevious;
+    }
+};
+bool saveOriginal(CryptoService& crypto, const std::string& json, Writer& writer) {
+    if (original.key.size()!=16 || json.empty() || json.size()>Session::MaxData) return false;
+    VaultFile record(writer.path,{});
+    const auto checksum = crypto.generateChecksum(json,32);
+    const auto encrypted = crypto.encryptLegacyPayload(json,original.key);
+    if (checksum.size()!=32 || encrypted.empty()) return false;
+    record.setSalt(original.salt);
+    record.setChecksum(checksum);
+    record.setEncryptedData(encrypted);
+    if (!original.remember(record.getData())) return false;
+    auto outcome = writer.write(bytes(record.getData()),writer.expected!=nullptr);
+    return outcome==Commit::Saved || outcome==Commit::SavedWithPrevious;
+}
+
+bool success(Status status) {
+    return status == Status::Ok || status == Status::SavedWithPrevious;
+}
+} // namespace
 
 VaultController::VaultController(IView& display, 
                                  IInput& input, 
@@ -25,7 +131,9 @@ VaultController::VaultController(IView& display,
       entryService(entryService),
       cryptoService(cryptoService),
       jsonTransformer(jsonTransformer),
-      modelTransformer(modelTransformer) {}
+      modelTransformer(modelTransformer) {
+    globalState.onVaultLock(lockBoth);
+}
 
 ActionEnum VaultController::actionNoVault() {
     std::vector<ActionEnum> availableActions = {ActionEnum::OpenVault, ActionEnum::CreateVault, ActionEnum::UpdateSettings};
@@ -65,7 +173,23 @@ ActionEnum VaultController::actionVaultSelected() {
 }
 
 
+// The device preference can change outside a session. Let the person
+// opening the vault decide whether to proceed before any secret is shown.
+bool VaultController::confirmVisibility() {
+    if (globalState.getVaultIsLocked()) return false;
+    const auto& mode = globalState.getPasswordMask();
+    return mode.hideSaved() || confirmationSelector.select(
+        mode.hideMaster ? "Off (saved)" : "Off (all)",
+        mode.hideMaster ? "Show saved passwords?" : "Show master and saved?");
+}
+
 bool VaultController::handleVaultCreation() {
+    if (!confirmVisibility()) return false;
+    const int format = horizontalSelector.select("Create vault", {"V2", "Original"},
+        "Slower unlock\nSafer storage", "Faster unlock\nLess secure", {}, true, true);
+    if (format < 0) return false;
+    lockBoth();
+    CloseOnFailure guard;
     // Check SD card
     display.topBar("Create a new vault", false, false);
     display.subMessage("Loading...", 500);
@@ -81,121 +205,65 @@ bool VaultController::handleVaultCreation() {
         return false; // back button hits
     }
 
-    // Verify if a vault file with this name exists
-    auto vaultPath = globalState.getDefaultVaultPath() + "/" + vaultName + ".vault";
-    const bool replace = sdService.isFile(vaultPath);
-    if (replace) {
-        auto confirmation = confirmationSelector.select("Vault already exists", "Erase the vault ?");
-        if (!confirmation) {
-            sdService.close();
-            return false;
-        }
-    }
-
-    // Get the password
-    std::string pass1 = "";
-    std::string pass2 = "";
-    do {
-        pass1 = stringPromptSelector.secret("Vault Password", "Enter master password");
-        if (globalState.getVaultIsLocked()) {
-            sdService.close();
-            return false;
-        }
-        pass2 = stringPromptSelector.secret("Repeat Password", "Repeat master password");
-        if (globalState.getVaultIsLocked()) {
-            sdService.close();
-            return false;
-        }
-        if (pass1 != pass2) {display.subMessage("Do not match", 2000);}
-    } while (pass1 != pass2);
-    
-
-    // Encrypt empty json struct
-    display.subMessage("Creating vault...", 0);
-    auto salt = cryptoService.generateSalt(globalState.getSaltSize());
-    auto jsonEmpty = jsonTransformer.emptyJsonStructure();
-    auto checksum = cryptoService.generateChecksum(jsonEmpty, globalState.getChecksumSize());
-    auto jsonEncrypted = cryptoService.encryptWithPassphrase(jsonEmpty, pass1, salt);
-
-    if (salt.size() != globalState.getSaltSize() || checksum.size() != globalState.getChecksumSize() ||
-        jsonEmpty.empty() || jsonEncrypted.empty() || !sdService.ensureDirectory(globalState.getDefaultVaultPath())) {
+    const auto path = globalState.getDefaultVaultPath() + "/" + vaultName + (format == 0 ? ".vaultv2" : ".vault");
+    if (sdService.isFile(path)) {
+        display.subMessage("Name already used", 1800);
         sdService.close();
-        display.subMessage("Create failed", 2000);
         return false;
     }
-    VaultFile vault = VaultFile(vaultPath, {});
-    vault.setSalt(salt);
-    vault.setChecksum(checksum);
-    vault.setEncryptedData(jsonEncrypted);
-    if (!finishSave(sdService.saveVault(vaultPath, vault.getData(), replace))) return false;
+    Password password;
+    if (!newPassword(stringPromptSelector, display, password) ||
+        !sdService.ensureDirectory(globalState.getDefaultVaultPath())) {
+        sdService.close();
+        return false;
+    }
+    display.subMessage("Creating... wait", 0);
+    Writer writer(sdService, path);
+    const auto empty = jsonTransformer.emptyJsonStructure();
+    if (format == 1) {
+        const auto input = password.input();
+        std::string secret(reinterpret_cast<const char*>(input.data), input.size);
+        Clear wipe{secret};
+        password.clear();
+        if (!original.start(cryptoService,secret,cryptoService.generateSalt(16)) ||
+            !saveOriginal(cryptoService,empty,writer)) return finishSave(writer.result);
+    } else if (!success(vaultKey.create(password, bytes(empty), writer))) {
+        return finishSave(writer.result);
+    }
+    guard.accepted = true;
+    finishSave(writer.result);
     entryService.setContainerName(vaultName);
-
-    // Update state
-    globalState.setLoadedVaultPassword(pass1);
-    globalState.setLoadedVaultPath(vaultPath);
+    globalState.setLoadedVaultPath(path);
     return true;
 }
 
 bool VaultController::handleVaultSave() {
-    // Verify if a vault is loaded
-    auto loadedVaultPath = globalState.getLoadedVaultPath();
-    auto loadedVaultPassword = globalState.getLoadedVaultPassword();
-    if (loadedVaultPath.empty() || loadedVaultPassword.empty()) {
-        display.subMessage("No vault loaded", 2000);
+    const auto path = globalState.getLoadedVaultPath();
+    const bool legacy = path.size()>6 && path.compare(path.size()-6,6,".vault")==0;
+    if (globalState.getVaultIsLocked() || path.empty() ||
+        (legacy ? original.key.empty() : !vaultKey.active())) return false;
+    auto json = jsonTransformer.mergeEntriesAndCategoriesToJson(
+        entryService.getAllEntries(), categoryService.getAllCategories());
+    Clear clear{json};
+    if (json.empty() || json.size() > Session::MaxData) {
+        display.subMessage("Invalid or too large", 2000);
         return false;
     }
-
-    // Load vault
     if (!sdService.begin()) {
         display.subMessage("SD card not found", 2000);
         return false;
     }
-    auto vaultData = sdService.readBinaryFile(loadedVaultPath);
-    sdService.close();
-    if (vaultData.size() <= globalState.getSaltSize() + globalState.getChecksumSize()) {
-        display.subMessage("Failed to load vault", 2000);
-        return false;
+    const auto current = sdService.readBinaryFile(path);
+    Writer writer(sdService, path, &current);
+    if (legacy) {
+        if (!original.matches(current) || !saveOriginal(cryptoService,json,writer)) original.lock();
+        return finishSave(writer.result);
     }
-
-    // Create VaultFile to handle data
-    VaultFile vault(loadedVaultPath, std::move(vaultData));
-
-    // Get Salt from the data of the file
-    auto salt = vault.getSalt();
-    if (salt.empty()) {
-        display.subMessage("Invalid vault data", 2000);
-        return false;
-    }
-
-    // Get up to date data
-    auto entries = entryService.getAllEntries();
-    auto categories = categoryService.getAllCategories();
-
-    // tranform to JSON
-    auto jsonData = jsonTransformer.mergeEntriesAndCategoriesToJson(entries, categories);
-
-    if (jsonData.empty()) {
-        display.subMessage("Invalid save data", 2000);
-        return false;
-    }
-
-    // Calculate data checksum
-    auto checksum = cryptoService.generateChecksum(jsonData, globalState.getChecksumSize());
-
-    // Encrypt data
-    auto encryptedData = cryptoService.encryptWithPassphrase(jsonData, loadedVaultPassword, salt);
-
-    if (checksum.size() != globalState.getChecksumSize() || encryptedData.empty()) {
-        display.subMessage("Invalid save data", 2000);
-        return false;
-    }
-    vault.setChecksum(checksum);
-    vault.setEncryptedData(encryptedData);
-    if (!sdService.begin()) {
-        display.subMessage("SD card not found", 2000);
-        return false;
-    }
-    return finishSave(sdService.saveVault(loadedVaultPath, vault.getData(), true));
+    const auto status = vaultKey.save(bytes(current), bytes(json), writer);
+    if (!success(status)) return finishSave(writer.result);
+    finishSave(writer.result);
+    globalState.setLoadedVaultPath(path);
+    return true;
 }
 
 bool VaultController::finishSave(vault_storage::Result result) {
@@ -218,24 +286,8 @@ bool VaultController::finishSave(vault_storage::Result result) {
 }
 
 bool VaultController::handleVaultLoading() {
-    // Loading method
-    std::vector<ActionEnum> availableActions = {ActionEnum::LoadSdVault};
-    std::vector<IconEnum> actionIcons = {IconEnum::SdCard};
-    auto actionLabels = ActionEnumMapper::getActionNames(availableActions);
-    auto iconNames = IconEnumMapper::getIconNames(actionIcons);
-
-    auto selectedIndex = horizontalSelector.select("", actionLabels, "", "", iconNames);
-    if (selectedIndex == -1) {
-        return false;
-    }
-
-    auto action = availableActions[selectedIndex];
-    switch (action) {
-        case ActionEnum::LoadSdVault:
-            return loadSdVault();
-        default:
-            return false;
-    }
+    if (!confirmVisibility()) return false;
+    return loadSdVault();
 }
 
 bool VaultController::loadSdVault() {
@@ -311,39 +363,73 @@ bool VaultController::loadSdVault() {
 }
 
 bool VaultController::loadDataFromEncryptedFile(std::string path) {
-    auto vaultBinary = sdService.readBinaryFile(path);
-    if (vaultBinary.size() <= globalState.getSaltSize() + globalState.getChecksumSize()) return false;
-    VaultFile vaultFile(path, std::move(vaultBinary));
-    auto password = stringPromptSelector.secret("Open encrypted vault", "Enter master password");
-    if (globalState.getVaultIsLocked()) return false;
-    display.subMessage("Loading...", 0);
-    auto salt = vaultFile.getSalt();
-    auto savedChecksum = vaultFile.getChecksum();
-    auto encryptedData = vaultFile.getEncryptedData();
-    
-    // Bad password
-    auto decryptedData = cryptoService.decryptWithPassphrase(encryptedData, password, salt);
-    if (decryptedData.empty()) {
-        return false;
+    CloseOnFailure guard;
+    lockBoth();
+    auto raw = sdService.readBinaryFile(path);
+    if (raw.empty() || raw.size() > Session::MaxData + Session::Overhead) return false;
+    const bool legacy = path.size() > 6 && path.compare(path.size()-6, 6, ".vault") == 0;
+    auto target = legacy ? path.substr(0, path.size()-6) + ".vaultv2" : path;
+    if (legacy) {
+        if (raw.size() < 64 || raw.size() % 16 || !std::memcmp(raw.data(), "CPV2", 4)) return false;
     }
-
-    // Bad password or salt
-    auto dataChecksum = cryptoService.generateChecksum(decryptedData, globalState.getChecksumSize());
-    if (savedChecksum != dataChecksum) {
-        return false;
-    }
-
-    auto vaultName = sdService.getFileName(path);
+    auto password = stringPromptSelector.secret("Open vault", "Master password");
+    Clear clearPass{password};
+    if (password.empty() || globalState.getVaultIsLocked()) return false;
+    display.subMessage("Unlocking... wait", 0);
+    std::string json;
+    Clear clearJson{json};
     std::vector<Entry> entries;
     std::vector<Category> categories;
-    if (!jsonTransformer.parseVault(decryptedData, entries, categories)) return false;
+    if (legacy) {
+        VaultFile source(path, std::move(raw));
+        json = cryptoService.decryptWithPassphrase(source.getEncryptedData(), password, source.getSalt());
+        if (json.empty() || json.size() > Session::MaxData ||
+            cryptoService.generateChecksum(json, 32) != source.getChecksum() ||
+            !jsonTransformer.parseVault(json, entries, categories)) return false;
+        const auto choice = horizontalSelector.select("Legacy: less secure", {"Upgrade","Continue"},
+            "Recommended\nKeep original", "Use as is\nNo upgrade", {}, true, true);
+        if (choice < 0) return false;
+        if (choice == 1) {
+            if (!original.start(cryptoService,password,source.getSalt()) ||
+                !original.remember(source.getData())) return false;
+            target = path;
+        } else {
+            mbedtls_platform_zeroize(password.data(), password.size());
+            if (sdService.isFile(target)) {
+                display.subMessage("V2 already exists", 1800);
+                return false;
+            }
+            Password key, verify;
+            if (!newPassword(stringPromptSelector, display, key) || !verify.set(key.input())) return false;
+            display.subMessage("Copying... wait", 0);
+            if (sdService.readBinaryFile(path) != source.getData()) return false;
+            Writer writer(sdService, target);
+            if (!success(vaultKey.create(key, bytes(json), writer))) return false;
+            display.subMessage("Verifying copy...", 0);
+            vaultKey.lock();
+            if (sdService.readBinaryFile(path) != source.getData()) return false;
+            const auto copy = sdService.readBinaryFile(target);
+            if (vaultKey.unlock(verify, bytes(copy)) != Status::Ok ||
+                vaultKey.contents().size != json.size() ||
+                std::memcmp(vaultKey.contents().data, json.data(), json.size())) return false;
+        }
+    } else {
+        Password key;
+        if (!key.set(bytes(password))) return false;
+        mbedtls_platform_zeroize(password.data(), password.size());
+        if (vaultKey.unlock(key, bytes(raw)) != Status::Ok) return false;
+        Bytes{}.swap(raw);
+        const auto content = vaultKey.contents();
+        json.assign(reinterpret_cast<const char*>(content.data), content.size);
+        if (!jsonTransformer.parseVault(json, entries, categories)) return false;
+    }
+    vaultKey.discardPlaintext();
+    auto name = sdService.getFileName(target);
     entryService.setEntries(entries);
-    entryService.setContainerName(vaultName);
+    entryService.setContainerName(name);
     categoryService.setCategories(categories);
-    globalState.setLoadedVaultPassword(password);
-    globalState.setLoadedVaultPath(path);
-    auto parentDir = sdService.getParentDirectory(path);
-    nvsService.saveString(globalState.getNvsLastUsedVaultPath(), parentDir);
-
+    globalState.setLoadedVaultPath(target);
+    nvsService.saveString(globalState.getNvsLastUsedVaultPath(), sdService.getParentDirectory(target));
+    guard.accepted = true;
     return true;
 }

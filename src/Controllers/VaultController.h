@@ -41,6 +41,7 @@ public:
     bool handleVaultSave();
 
 private:
+    bool confirmVisibility();
     bool loadDataFromEncryptedFile(std::string path);
     bool loadSdVault();
     bool finishSave(vault_storage::Result result);

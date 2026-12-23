@@ -33,6 +33,15 @@ public:
         isLocked = false;
     }
 
+    // A wake gesture cannot also confirm, type or edit a field.
+    bool consumeWake() {
+        if (!isShutdown) return false;
+        reset();
+        return true;
+    }
+
+    bool screenOff() const { return isShutdown; }
+
     void update() {
         auto now = std::chrono::steady_clock::now();
         auto elapsedMs = std::chrono::duration_cast<std::chrono::milliseconds>(now - lastInteractionTime).count();

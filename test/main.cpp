@@ -24,6 +24,7 @@
 
 void setup() {
     UNITY_BEGIN();
+    TEST_ASSERT_TRUE(CryptoService::startRandom());
 
     // CryptoService
     RUN_TEST(test_generateRandomString);

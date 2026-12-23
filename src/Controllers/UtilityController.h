@@ -42,6 +42,7 @@ public:
     void handleInactivity(bool wasOpen);
 
 private:
+    bool saveSetting(const std::string& key, const std::string& value);
     bool chooseKeyboardLayout();
     void choosePasswordMask();
     IView& display;

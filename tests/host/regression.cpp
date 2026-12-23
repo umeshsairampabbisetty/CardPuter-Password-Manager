@@ -48,9 +48,14 @@ esp_err_t arduino_usb_event_handler_register_with(esp_event_base_t, int32_t, esp
 struct Sequence : IInput {
     std::string input;
     uint32_t tick = 0;
+    uint32_t restoreScreenTimeout = 0;
     char handler() override {
         assert(!input.empty()); // no hangs on incorrect control flow
         fakeMillis += tick;
+        if (restoreScreenTimeout) {
+            GlobalState::getInstance().setInactivityScreenTimeout(restoreScreenTimeout);
+            restoreScreenTimeout = 0;
+        }
         const char key = input.front();
         input.erase(input.begin());
         return key;
@@ -597,7 +602,46 @@ static void checkUi(UsbService& usb, const std::string& typed) {
     nvs.remove(state.getNvsScreenBrightness());
     std::cout << "PASS  cancelled settings leave preferences unchanged, invalid saved brightness ignored\n";
 
+    const auto screenTimeout = state.getInactivityScreenTimeout();
     const auto timeout = state.getInactivityLockTimeout();
+    const auto priorLayout = state.getSelectedKeyboardLayout();
+    Preferences::failWrites = true;
+    for (int row : {0, 3, 4, 5}) {
+        view.message.clear();
+        input.input = std::string(row, '.') + "\n//\n,";
+        utility.handleGeneralSettings();
+        assert(view.message=="Setting not saved" && input.input.empty());
+        assert(state.getInactivityLockTimeout()==timeout);
+        assert(state.getInactivityScreenTimeout()==screenTimeout);
+        assert(state.getSelectedScreenBrightness()==brightness);
+        assert(state.getSelectedKeyboardLayout()==priorLayout);
+    }
+    Preferences::failWrites = false;
+    assert(reports.empty());
+    std::cout << "PASS  failed settings writes keep previous timers, brightness and USB layout\n";
+
+    // Use a zero timeout only until the first press. Simulate the next key
+    // on an awake screen without sleeping in the host test.
+    const auto asleep = [&](std::string keys) {
+        state.setInactivityScreenTimeout(0);
+        input.restoreScreenTimeout = screenTimeout;
+        input.input = keys;
+    };
+    asleep("\n,");
+    assert(actions.select("Pass",dummy)==ActionEnum::None && input.input.empty());
+    asleep("\n\n");
+    assert(actions.select("Pass",dummy)==ActionEnum::SendToUsb && input.input.empty());
+    asleep("\n,");
+    assert(!confirm.select("Test","Confirm") && input.input.empty());
+    asleep("\n" + std::string(1,KEY_ESC_CUSTOM));
+    assert(horizontal.select("Test", {"Test"})==-1 && input.input.empty());
+    asleep("\n,");
+    assert(vertical.select("Test", {"Test"})==-1 && input.input.empty());
+    asleep("xabc\n");
+    assert(prompt.secret("Test","Master")=="abc" && input.input.empty());
+    assert(!state.getVaultIsLocked() && reports.empty());
+    std::cout << "PASS  wake key never sends, confirms, selects or edits a field\n";
+
     state.setInactivityLockTimeout(0);
     input.input = KEY_OK;
     assert(prompt.select("Edit", "Demo", dummy, false, true).empty());
@@ -623,7 +667,6 @@ static void checkUi(UsbService& usb, const std::string& typed) {
     for (bool lock : {false, true}) {
         state.setSelectedKeyboardLayout("English (UK)");
         state.setLoadedVaultPath("/dummy.vault");
-        state.setLoadedVaultPassword("dummy");
         state.setLastUsedUsername("test-user");
         std::string name = "demo";
         entries.setContainerName(name);
@@ -634,7 +677,7 @@ static void checkUi(UsbService& usb, const std::string& typed) {
         if (lock) timer.lockVault();
         const bool wasOpen = session.reset();
         assert(wasOpen && state.getLoadedVaultPath().empty());
-        assert(state.getLoadedVaultPassword().empty() && state.getLastUsedUsername().empty());
+        assert(state.getLastUsedUsername().empty());
         assert(session.selectedEntry.empty() && session.selectedField.empty());
         assert(entries.getVaultName().empty() && entries.getAllEntries().empty());
         assert(categories.getAllCategories().empty() && reports.empty());

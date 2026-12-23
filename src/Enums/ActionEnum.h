@@ -34,7 +34,7 @@ public:
     static std::string toString(ActionEnum action) {
         static const std::unordered_map<ActionEnum, std::string> actionToStringMap = {
             {ActionEnum::None, "None"},
-            {ActionEnum::OpenVault, "Open Vault"},
+            {ActionEnum::OpenVault, "Open SD Vault"},
             {ActionEnum::CreateVault, "Create Vault"},
             {ActionEnum::CloseVault, "Close Vault"},
             {ActionEnum::LoadSdVault, "SD Vault"},

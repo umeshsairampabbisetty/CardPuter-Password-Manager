@@ -14,7 +14,7 @@ using vault_storage::save;
 struct MemoryCard {
     std::map<std::string, Bytes> files;
     bool shortWrite = false, corrupt = false, shortRead = false, noOpen = false;
-    bool noRead = false, failCleanup = false;
+    bool damageAfterRename = false, noRead = false, failCleanup = false;
     size_t capacity = SIZE_MAX;
     unsigned renames = 0;
     std::set<unsigned> failRenames;
@@ -51,6 +51,7 @@ struct MemoryCard {
     bool rename(const char* from, const char* to) {
         if (failRenames.count(++renames) || !exists(from) || exists(to)) return false;
         files.emplace(to, files.at(from));
+        if (damageAfterRename && renames == 2) files.at(to).back() ^= 1;
         files.erase(from);
         return true;
     }
@@ -68,6 +69,10 @@ void checkStorage() {
     assert(save(blank, path, fresh, false) == Result::Failed && blank.files.at(path) == old);
     MemoryCard base;
     base.files[path] = old;
+    MemoryCard damaged = base;
+    damaged.damageAfterRename = true;
+    assert(save(damaged,path,fresh,true)==Result::NeedsReview);
+    assert(damaged.files.at(prev)==old && damaged.files.at(path)!=fresh);
     for (int fault = 0; fault < 7; ++fault) {
         MemoryCard fs = base;
         switch (fault) {

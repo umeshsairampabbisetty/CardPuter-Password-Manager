@@ -15,9 +15,21 @@ Use disposable data and a spare microSD. Keep the previous working image and a p
 - Create two disposable vaults. Edit one of two identical entries, save, reopen and check that only the intended entry changed. Check that switching vaults clears the previous selection.
 - Verify the password reveal timer and vault lock after a restart. Let an edit time out, then check that unlocking requires the master password and the unfinished edit is gone. See [visibility settings](../SECURITY.md).
 
+## 1.2.0-rc2 acceptance
+
+- Back up the launcher and use a spare card with a disposable 1.1.0 file. Choose Continue and check that opening alone leaves the file unchanged. Verify an edit reopens in the original format. Cancel conversion and check that the card is unchanged. Confirm conversion, choose a different dummy master and compare the old file byte for byte. Confirm a second conversion cannot replace the copy.
+- Restart. Open the .vaultv2 copy, edit one duplicate and reopen. Record the time for create, unlock and save. Check larger dummy vaults and a nearly full spare card. Preserve all files if an error occurs.
+- Verify physical recovery on a separate test setup before distributing a standalone package. Validate the exact image, installer write range and same-device restoration separately.
+
+## Check the unreleased changes
+
+- Set Screen off shorter than Vault lock. In a saved dummy field, wait for the screen to darken. The first OK should only wake it. A second deliberate OK should type once. Repeat at a confirmation prompt and check that waking accepts nothing.
+- Try each Off mode. Start opening or creating a vault, cancel the warning and check that no password appears. Restore the five-second mask afterwards. Lock while editing and confirm the unsaved edit disappears.
+- Use the host tests for changed files and failed preference writes. Never remove a card during a write.
+
 ## If a save fails
 
-Stop editing and preserve all versions privately. A `.vault.next` file may contain a staged save. A `.vault.prev` file may contain the prior version. Keep the original as well. Do not delete or overwrite any of them. Test recovery only on copies.
+Stop editing and preserve all versions privately. A `.vaultv2.next` file may contain a staged save. A `.vaultv2.prev` file may contain the prior version. Keep the original as well. Do not delete or overwrite any of them. Test recovery only on copies.
 
 ## Run the automated checks
 

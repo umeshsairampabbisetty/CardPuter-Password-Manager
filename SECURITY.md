@@ -8,11 +8,25 @@ In 1.1.0, **account passwords are visible during creation and editing**. By defa
 
 **OK** on the field screen sends the selected text to the active USB host, even while masked. Use a trusted host and a blank local document with dummy data. Keep the device, launcher, card, recovery files and private backups under your control.
 
+## Unreleased changes
+
+The first key after screen timeout wakes the display. Press OK again to send a field. Both Off modes ask for confirmation before you start opening or creating a vault. Cancel and select a timed mask if the setting is unexpected.
+
+If a file has changed since opening it, saving stops and the session closes. Preserve all copies. The change check only covers the current session and assumes one writer. If a write fails, keep all files, including any .prev and .next copies.
+
+## 1.2.0-rc2 storage
+
+V2 is the default for creation and uses `.vaultv2`. Existing RC1 `.vlt2` files keep their name. The CPV2 header selects a fixed layout and 600,000 PBKDF2-HMAC-SHA256 iterations with a 16-byte salt. Mbed TLS AES-256-GCM protects a random data key and the vault contents with separate 12-byte IVs and 16-byte tags. The header is authenticated. Saves reuse the unlocked data key with a fresh IV. Locking clears the session key. A complete older file can still be restored without detection after locking.
+
+The firmware seeds Mbed TLS CTR-DRBG before peripheral initialization. A later reseed request fails closed and requires restarting the device. The hardware configuration, key lifetime and final storage implementation still need independent assessment.
+
+After you unlock an original `.vault`, **Continue** keeps using the legacy format, including for edits. **Upgrade** makes a separate V2 copy. Changes do not sync between copies. Use a new master password of 15 to 128 printable ASCII characters. The app verifies the reopened copy against the original JSON. Keep the original private. Its protections are unchanged and 1.1.0 cannot open the copy. Existing destinations are never overwritten during conversion. The maximum serialized payload is 32 KiB. Larger vaults require a separate migration plan.
+
 ## Before real use
 
-The inherited vault writer uses AES-ECB and a separate checksum. It does not provide authenticated encryption. See [OWASP storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html#cipher-modes). Version 1.1.0 keeps the existing format. It performs no automatic conversion.
+Original remains available for 1.1.0 compatibility. Its writer uses AES-ECB and a separate checksum. It does not provide authenticated encryption. See [OWASP storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html#cipher-modes). Version 1.1.0 keeps the existing format. It performs no automatic conversion.
 
-Before recommending real credentials, plan a versioned authenticated format using a maintained library. Review the design independently. Test opt-in migration on copies, preserve the original, verify a fresh reopen and prove recovery on the target hardware. A passing round trip establishes functional behavior only.
+Before recommending real credentials, review the implementation independently. Test opt-in migration on copies, preserve the original, verify a fresh reopen and prove recovery on the target hardware. A passing round trip establishes functional behavior only.
 
 ## Reporting a concern
 

@@ -9,7 +9,8 @@ int HorizontalSelector::select(
     const std::string& description1, 
     const std::string& description2,
     const std::vector<std::string>& icons,
-    bool handleInactivity) {
+    bool handleInactivity, bool paired) {
+    if (paired && options.size() != 2) return -1;
 
     if (options.empty() || GlobalState::getInstance().getVaultIsLocked()) return -1;
     int currentIndex = 0;
@@ -28,7 +29,8 @@ int HorizontalSelector::select(
 
         // Display the current options horizontally with the selection
         if (lastIndex != currentIndex) {
-            display.horizontalSelection(options, currentIndex, description1, description2, icons);
+            if (paired) display.pairedSelection(options, currentIndex, description1, description2);
+            else display.horizontalSelection(options, currentIndex, description1, description2, icons);
             lastIndex = currentIndex;
         }
 
@@ -36,6 +38,7 @@ int HorizontalSelector::select(
         char key = input.handler();
 
         if (handleInactivity && key != KEY_NONE) {
+            if (inactivityManager.consumeWake()) continue;
             inactivityManager.reset();
         }
 

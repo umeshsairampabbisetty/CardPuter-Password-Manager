@@ -21,7 +21,6 @@ public:
         auto& state = GlobalState::getInstance();
         const bool wasOpen = !state.getLoadedVaultPath().empty();
         state.setLoadedVaultPath("");
-        state.setLoadedVaultPassword("");
         state.setLastUsedUsername("");
         selectedIndex = std::string::npos;
         selectedEntry = Entry{};

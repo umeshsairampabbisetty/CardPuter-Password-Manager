@@ -11,7 +11,7 @@
 class HorizontalSelector {
 public:
     HorizontalSelector(IView& display, IInput& input, InactivityManager& inactivityManager);
-    int select(const std::string& title, const std::vector<std::string>& options, const std::string& description1="", const std::string& description2="", const std::vector<std::string>& icons={}, bool handleInactivity=true);
+    int select(const std::string& title, const std::vector<std::string>& options, const std::string& description1="", const std::string& description2="", const std::vector<std::string>& icons={}, bool handleInactivity=true, bool paired=false);
 
 private:
     IView& display;

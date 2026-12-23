@@ -22,7 +22,7 @@ public:
     bool deleteEntryAt(size_t index);
     bool updateEntry(size_t row, const Entry& oldEntry, const Entry& newEntry);
     Entry findEntryById(const std::string& id);
-    std::vector<Entry> getAllEntries();
+    const std::vector<Entry>& getAllEntries();
     void setEntries(std::vector<Entry>& ents);
     void setContainerName(std::string& name);
     std::string getVaultName();
