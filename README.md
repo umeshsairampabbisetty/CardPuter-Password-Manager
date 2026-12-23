@@ -6,7 +6,6 @@ Manage vaults on microSD and type a selected field over USB with the **original 
 
 Choose `CardPuter-Password-Manager-1.1.0-K132-app-only.bin` for an existing compatible M5Launcher setup. It has no bootloader or partition table. **Do not use it for a standalone flash.**
 
-Use **dummy credentials only** while security review is pending. Account passwords are visible during editing.
 
 ## What's improved
 
