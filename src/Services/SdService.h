@@ -6,7 +6,6 @@
 #include <SPI.h>
 #include <vector>
 #include <string>
-#include <unordered_map>
 #include <States/GlobalState.h>
 
 class SdService {
@@ -14,7 +13,6 @@ private:
     SPIClass sdCardSPI;
     bool sdCardMounted = false;
     GlobalState& globalState = GlobalState::getInstance();
-    std::unordered_map<std::string, std::vector<std::string>> cachedDirectoryElements;
 public:
     SdService();
 
@@ -38,9 +36,6 @@ public:
     std::string getFileExt(const std::string& path);
     std::string getParentDirectory(const std::string& path);
     std::string getFileName(const std::string& path);
-    std::vector<std::string> getCachedDirectoryElements(const std::string& path);
-    void setCachedDirectoryElements(const std::string& path, const std::vector<std::string>& elements);
-    void removeCachedPath(const std::string& path);
 };
 
 #endif // SD_SERVICE_H

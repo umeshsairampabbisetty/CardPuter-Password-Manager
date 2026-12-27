@@ -1,4 +1,5 @@
 #include "EntryService.h"
+#include <utility>
 
 bool EntryService::isEntryExpired(const Entry& entry) {
     if (entry.getExpiresAt() == 0) return false;
@@ -26,8 +27,8 @@ const std::vector<Entry>& EntryService::getAllEntries() {
     return repository.getAllEntries();
 }
 
-void EntryService::setEntries(std::vector<Entry>& ents) {
-    repository.setEntries(ents);
+void EntryService::setEntries(std::vector<Entry> ents) {
+    repository.setEntries(std::move(ents));
 }
 
 std::string EntryService::getVaultName() {

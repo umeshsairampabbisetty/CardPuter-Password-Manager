@@ -1,6 +1,7 @@
 #include "SdService.h"
 #include "ProtectedVault.h"
 #include <Esp.h>
+#include <iterator>
 
 SdService::SdService() {}
 
@@ -24,7 +25,6 @@ bool SdService::begin() {
 
 void SdService::close() {
     SD.end();
-    cachedDirectoryElements.clear();
     sdCardMounted = false;
 }
 
@@ -84,7 +84,9 @@ std::vector<std::string> SdService::listElements(const std::string& dirPath, siz
 
     std::sort(foldersList.begin(), foldersList.end());
     std::sort(filesList.begin(), filesList.end());
-    foldersList.insert(foldersList.end(), filesList.begin(), filesList.end());
+    if (foldersList.empty()) return filesList;
+    foldersList.insert(foldersList.end(), std::make_move_iterator(filesList.begin()),
+                       std::make_move_iterator(filesList.end()));
 
     return foldersList;
 }
@@ -143,9 +145,7 @@ bool SdService::writeFile(const std::string& filePath, const std::string& data) 
 vault_storage::Result SdService::saveVault(const std::string& path, const std::vector<uint8_t>& data, bool replace) {
     if (!sdCardMounted || !validateVaultFile(path)) return vault_storage::Result::Failed;
     if (replace && !isFile(path)) return vault_storage::Result::Failed;
-    const auto result = vault_storage::save(SD, path, data, replace);
-    removeCachedPath(getParentDirectory(path));
-    return result;
+    return vault_storage::save(SD, path, data, replace);
 }
 
 bool SdService::appendToFile(const std::string& filePath, const std::string& data) {
@@ -187,29 +187,6 @@ std::string SdService::getFileExt(const std::string& path) {
 std::string SdService::getParentDirectory(const std::string& path) {
     size_t pos = path.find_last_of('/');
     return (pos != std::string::npos && pos > 0) ? path.substr(0, pos) : "/";
-}
-
-std::vector<std::string> SdService::getCachedDirectoryElements(const std::string& path) {
-    if (cachedDirectoryElements.find(path) != cachedDirectoryElements.end()) {
-        return cachedDirectoryElements[path];
-    }
-
-    std::vector<std::string> elements = listElements(path);
-    if (elements.size() > 4 && globalState.getFileCacheLimit() > 0) {
-        if (cachedDirectoryElements.size() >= globalState.getFileCacheLimit()) {
-            cachedDirectoryElements.erase(cachedDirectoryElements.begin());
-        }
-        cachedDirectoryElements[path] = elements;
-    }
-    return elements;
-}
-
-void SdService::setCachedDirectoryElements(const std::string& path, const std::vector<std::string>& elements) {
-    cachedDirectoryElements[path] = elements;
-}
-
-void SdService::removeCachedPath(const std::string& path) {
-    cachedDirectoryElements.erase(path);
 }
 
 std::string SdService::getFileName(const std::string& path) {

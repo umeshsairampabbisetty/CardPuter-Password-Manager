@@ -1,6 +1,5 @@
 #ifndef BASE_COLOR_ENUM_H
 #define BASE_COLOR_ENUM_H
-#include <unordered_map>
 #include <string>
 #include <vector>
 #include <cstdint>
@@ -39,38 +38,36 @@ enum class BaseColorEnum {
 class BaseColorEnumMapper {
 public:
     static std::string toString(BaseColorEnum color) {
-        static const std::unordered_map<BaseColorEnum, std::string> colorToStringMap = {
-            {BaseColorEnum::Black, "Black"},
-            {BaseColorEnum::Navy, "Navy"},
-            {BaseColorEnum::DarkGreen, "Dark Green"},
-            {BaseColorEnum::DarkCyan, "Dark Cyan"},
-            {BaseColorEnum::Maroon, "Maroon"},
-            {BaseColorEnum::Purple, "Purple"},
-            {BaseColorEnum::Olive, "Olive"},
-            {BaseColorEnum::LightGrey, "Light Grey"},
-            {BaseColorEnum::LightGray, "Light Gray"},
-            {BaseColorEnum::DarkGrey, "Dark Grey"},
-            {BaseColorEnum::DarkGray, "Dark Gray"},
-            {BaseColorEnum::Blue, "Blue"},
-            {BaseColorEnum::Green, "Green"},
-            {BaseColorEnum::Cyan, "Cyan"},
-            {BaseColorEnum::Red, "Red"},
-            {BaseColorEnum::Magenta, "Magenta"},
-            {BaseColorEnum::Yellow, "Yellow"},
-            {BaseColorEnum::White, "White"},
-            {BaseColorEnum::Orange, "Orange"},
-            {BaseColorEnum::GreenYellow, "Green Yellow"},
-            {BaseColorEnum::Pink, "Pink"},
-            {BaseColorEnum::Brown, "Brown"},
-            {BaseColorEnum::Gold, "Gold"},
-            {BaseColorEnum::Silver, "Silver"},
-            {BaseColorEnum::SkyBlue, "Sky Blue"},
-            {BaseColorEnum::Violet, "Violet"},
-            {BaseColorEnum::Transparent, "Transparent"}
-        };
-
-        auto it = colorToStringMap.find(color);
-        return it != colorToStringMap.end() ? it->second : "Unknown Color";
+        switch (color) {
+            case BaseColorEnum::Black: return "Black";
+            case BaseColorEnum::Navy: return "Navy";
+            case BaseColorEnum::DarkGreen: return "Dark Green";
+            case BaseColorEnum::DarkCyan: return "Dark Cyan";
+            case BaseColorEnum::Maroon: return "Maroon";
+            case BaseColorEnum::Purple: return "Purple";
+            case BaseColorEnum::Olive: return "Olive";
+            case BaseColorEnum::LightGrey: return "Light Grey";
+            case BaseColorEnum::LightGray: return "Light Gray";
+            case BaseColorEnum::DarkGrey: return "Dark Grey";
+            case BaseColorEnum::DarkGray: return "Dark Gray";
+            case BaseColorEnum::Blue: return "Blue";
+            case BaseColorEnum::Green: return "Green";
+            case BaseColorEnum::Cyan: return "Cyan";
+            case BaseColorEnum::Red: return "Red";
+            case BaseColorEnum::Magenta: return "Magenta";
+            case BaseColorEnum::Yellow: return "Yellow";
+            case BaseColorEnum::White: return "White";
+            case BaseColorEnum::Orange: return "Orange";
+            case BaseColorEnum::GreenYellow: return "Green Yellow";
+            case BaseColorEnum::Pink: return "Pink";
+            case BaseColorEnum::Brown: return "Brown";
+            case BaseColorEnum::Gold: return "Gold";
+            case BaseColorEnum::Silver: return "Silver";
+            case BaseColorEnum::SkyBlue: return "Sky Blue";
+            case BaseColorEnum::Violet: return "Violet";
+            case BaseColorEnum::Transparent: return "Transparent";
+        }
+        return "Unknown Color";
     }
 
     static uint32_t toColorValue(BaseColorEnum color) {

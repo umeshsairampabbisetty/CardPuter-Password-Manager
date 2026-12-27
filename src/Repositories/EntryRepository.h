@@ -14,7 +14,7 @@ private:
 public:
     void addEntry(const Entry& entry);
     const std::vector<Entry>& getAllEntries() const;
-    void setEntries(std::vector<Entry>& ents);
+    void setEntries(std::vector<Entry> ents);
     const Entry& findEntryById(const std::string& id) const;
     bool deleteEntryAt(size_t index);
     bool updateEntry(size_t row, const Entry& oldEntry, const Entry& newEntry);

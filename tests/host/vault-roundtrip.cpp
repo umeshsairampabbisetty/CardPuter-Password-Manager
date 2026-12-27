@@ -23,7 +23,7 @@ std::string SdService::getFileName(const std::string& path) { return path.substr
 std::string SdService::getParentDirectory(const std::string& path) {
     return path == "/vaults" ? "/" : "/vaults";
 }
-std::vector<std::string> SdService::getCachedDirectoryElements(const std::string& path) {
+std::vector<std::string> SdService::listElements(const std::string& path, size_t) {
     if (path == "/") return {"vaults"};
     std::vector<std::string> names;
     for (const auto& file : card) names.push_back(file.first.substr(8));

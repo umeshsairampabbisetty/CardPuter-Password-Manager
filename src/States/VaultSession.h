@@ -25,12 +25,10 @@ public:
         selectedIndex = std::string::npos;
         selectedEntry = Entry{};
         selectedField = Field{};
-        std::vector<Entry> emptyEntries;
-        std::vector<Category> emptyCategories;
         std::string emptyName;
-        entries.setEntries(emptyEntries);
+        entries.setEntries({});
         entries.setContainerName(emptyName);
-        categories.setCategories(emptyCategories);
+        categories.setCategories({});
         return wasOpen;
     }
 

@@ -1,4 +1,5 @@
 #include "EntryRepository.h"
+#include <utility>
 
 void EntryRepository::addEntry(const Entry& entry) {
     entries.push_back(entry);
@@ -8,8 +9,8 @@ const std::vector<Entry>& EntryRepository::getAllEntries() const {
     return entries;
 }
 
-void EntryRepository::setEntries(std::vector<Entry>& ents) {
-    entries = ents;
+void EntryRepository::setEntries(std::vector<Entry> ents) {
+    entries = std::move(ents);
 }
 
 const Entry& EntryRepository::findEntryById(const std::string& id) const {
