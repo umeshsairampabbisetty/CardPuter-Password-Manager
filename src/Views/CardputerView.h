@@ -33,6 +33,9 @@ namespace views {
 class CardputerView : public IView {
 public:
     void initialize() override;
+#ifdef K132_BLE_PREVIEW
+    static void bluetoothPrompt(const char* title, const char* detail, const char* hint);
+#endif
     void setBrightness(uint16_t brightness) override;
     uint8_t getBrightness() override;
     void welcome(uint8_t defaultBrightness=140);

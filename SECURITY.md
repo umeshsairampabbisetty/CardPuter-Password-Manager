@@ -1,12 +1,16 @@
 # Security and support
 
-1.2.0 is a regular release for learning and testing with disposable data. No version is recommended for real credentials. Older previews do not receive backports.
+1.3.0 is a regular release for learning and testing with disposable data. No version is recommended for real credentials. Older previews do not receive backports.
 
 ## Password visibility
 
-In 1.1.0, **account passwords are visible during creation and editing**. By default the master password is masked, and pressing **v** shows a saved password for five seconds. The timer applies only to the saved field. **Settings → Pass mask** is device-wide and accessible before opening a vault. Anyone using the device can change it. **Off (saved)** shows saved passwords automatically. **Off (all)** also shows the master password as you type. Look for the **Master visible** warning before typing. Choose a timed mode to restore masking for saved and master passwords. Length, usernames, notes, file names and service names can still be visible. Closing a vault clears application state. Physical erasure of RAM is unverified.
+**Account passwords are visible during creation and editing**. By default the master password is masked, and pressing **v** shows a saved password for five seconds. The timer applies only to the saved field. **Settings → Pass mask** is device-wide and accessible before opening a vault. Anyone using the device can change it. **Off (saved)** shows saved passwords automatically. **Off (all)** also shows the master password as you type. Look for the **Master visible** warning before typing. Choose a timed mode to restore masking for saved and master passwords. Length, usernames, notes, file names and service names can still be visible. Closing a vault clears application state. Physical erasure of RAM is unverified.
 
-**OK** on the field screen sends the selected text to the active USB host, even while masked. Use a trusted host and a blank local document with dummy data. Keep the device, launcher, card, recovery files and private backups under your control.
+In USB mode, **OK** on the field screen sends the selected text to the active USB host, even while masked. Use a trusted host and a blank local document with dummy data. Keep the device, launcher, card, recovery files and private backups under your control.
+
+## Bluetooth output
+
+Pair only with a trusted host. Verify the active field before confirming each Bluetooth send. The displayed address suffix is a reminder and can change. A masked field still types its full value. The firmware requests authenticated pairing and stores bonds on the device. Locking the vault leaves the Bluetooth link and saved bonds in place. Switch Output to USB to disconnect. Use BLE devices to remove a bond and forget the Cardputer on the host as well. The LED indicates output state only. Independent review of Bluetooth behavior is pending.
 
 ## Session safeguards
 

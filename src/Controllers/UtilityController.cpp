@@ -1,3 +1,7 @@
+#ifdef K132_BLE_PREVIEW
+#include <Services/BleOutput.h>
+#include <Services/OutputLight.h>
+#endif
 #include "UtilityController.h"
 #include <algorithm>
 
@@ -39,6 +43,28 @@ void UtilityController::handleWelcome() {
 
 bool UtilityController::handleUsbTyping(const std::string& text) {
     if (globalState.getVaultIsLocked()) return false;
+#ifdef K132_BLE_PREVIEW
+    if (BleOutput::selected()) {
+        const auto generation = BleOutput::epoch();
+        if (!BleOutput::online()) {
+            display.subMessage("BLE offline - Settings", 1800);
+            return false;
+        }
+        if (globalState.getSelectedKeyboardLayout() != "English (US)") {
+            display.subMessage("BLE needs US layout", 1800);
+            return false;
+        }
+        if (!confirmationSelector.select(BleOutput::host(), "Type via BLE now?") ||
+            globalState.getVaultIsLocked()) return false;
+        if (generation != BleOutput::epoch() || !BleOutput::online()) {
+            display.subMessage("Link changed - retry", 1500);
+            return false;
+        }
+        const bool sent = BleOutput::send(text, KeyboardLayout_en_US);
+        display.subMessage(sent ? "BLE reports queued" : "Stopped - check host", 1500);
+        return sent;
+    }
+#endif
     if (!usbService.begin()) {
         display.subMessage("USB start failed", 1800);
         return false;
@@ -122,6 +148,11 @@ void UtilityController::choosePasswordMask() {
 }
 
 void UtilityController::handleLoadNvs() {
+#ifdef K132_BLE_PREVIEW
+    // Apply the saved mode before the first status update, including Off.
+    OutputLight::level = OutputLight::decode(nvsService.getString(OutputLight::key));
+    BleOutput::poll();
+#endif
     globalState.setPasswordMask(nvsService.getString(PasswordMask::key));
     const auto savedLayout = nvsService.getString(globalState.getNvsKeyboardLayout());
     if (KeyboardLayoutMapper::layoutMap.count(savedLayout)) {
@@ -163,7 +194,7 @@ void UtilityController::handleLoadNvs() {
 bool UtilityController::handleGeneralSettings() {
     std::vector<std::string> timeLabels = timeTransformer.getAllTimeLabels();
     std::vector<uint32_t> timeValues = timeTransformer.getAllTimeValues();
-    const std::vector<std::string> settingLabels = {"Keyboard", "USB test", "Editor test", "Brightness", "Screen off", "Vault lock", "Pass mask"};
+    std::vector<std::string> settingLabels = {"Keyboard", "USB test", "Editor test", "Brightness", "Screen off", "Vault lock", "Pass mask"};
     auto selectedLayout = globalState.getSelectedKeyboardLayout();
     if (selectedLayout.empty()) selectedLayout = "Choose...";
     auto selectedScreenOffTime = timeTransformer.toLabel(globalState.getInactivityScreenTimeout());
@@ -178,7 +209,19 @@ bool UtilityController::handleGeneralSettings() {
         globalState.getPasswordMask().label
     };
 
+#ifdef K132_BLE_PREVIEW
+    settingLabels.push_back("Output");
+    settings.emplace_back();
+    settingLabels.push_back("BLE devices");
+    settings.emplace_back("View / forget");
+    settingLabels.push_back("LED level");
+    settings.emplace_back(OutputLight::labels[OutputLight::level]);
+#endif
     while (true) {
+#ifdef K132_BLE_PREVIEW
+        settings[7] = BleOutput::selected() ? "Bluetooth" : "USB";
+        settingLabels[1] = BleOutput::selected() ? "BLE test" : "USB test";
+#endif
         if (globalState.getVaultIsLocked()) return false;
         auto verticalIndex = verticalSelector.select("Settings", settings, true, false, settingLabels, {});
         int selectedIndex;
@@ -190,6 +233,45 @@ bool UtilityController::handleGeneralSettings() {
 
         if (selectedSetting == "Keyboard") {
             if (chooseKeyboardLayout()) settings[0] = globalState.getSelectedKeyboardLayout();
+#ifdef K132_BLE_PREVIEW
+        } else if (selectedSetting == "LED level") {
+            std::vector<std::string> levels;
+            for (auto label : OutputLight::labels) levels.emplace_back(label);
+            std::rotate(levels.begin(), levels.begin()+OutputLight::level, levels.end());
+            const int choice = horizontalSelector.select("LED brightness", levels,
+                "Status LED only", "OK saves, G0 backs");
+            if (choice <= 0 || size_t(choice) >= levels.size()) continue;
+            if (!saveSetting(OutputLight::key, levels[choice])) continue;
+            OutputLight::level = OutputLight::decode(levels[choice]);
+            settings[verticalIndex] = levels[choice];
+            BleOutput::poll();
+        } else if (selectedSetting == "Output") {
+            if (BleOutput::selected()) {
+                if (confirmationSelector.select("Output", "Switch to USB?")) BleOutput::useUsb();
+            } else if (globalState.getSelectedKeyboardLayout() != "English (US)") {
+                display.subMessage("Select English (US)", 1800);
+            } else if (confirmationSelector.select("Bluetooth", "Start pairing?")) {
+                const bool paired = BleOutput::pair(input);
+                display.subMessage(paired ? "BLE selected" : "USB selected", 1300);
+            }
+        } else if (selectedSetting == "BLE devices") {
+            if (BleOutput::selected()) {
+                display.subMessage("Select USB first", 1600);
+                continue;
+            }
+            std::vector<std::string> names;
+            if (!BleOutput::devices(names)) display.subMessage("BLE unavailable", 1600);
+            else if (names.empty()) display.subMessage("No saved hosts", 1400);
+            else {
+                const int i = verticalSelector.select("Saved BLE hosts", names, true, false, {}, {});
+                if (i >= 0 && size_t(i) < names.size() &&
+                    confirmationSelector.select(names[i], "Forget this host?")) {
+                    display.subMessage(BleOutput::forget(names[i]) ? "Host forgotten" : "Forget failed", 1600);
+                }
+            }
+        } else if (selectedSetting == "BLE test") {
+            handleUsbTyping("BbZzCcMm%5@#\"?");
+#endif
         } else if (selectedSetting == "USB test") {
             if (!handleKeyboardInitialization()) continue;
             settings[0] = globalState.getSelectedKeyboardLayout();
@@ -237,9 +319,14 @@ void UtilityController::handleInactivity(bool wasOpen) {
     // Replace the last screen before waiting for a wake gesture.
     display.topBar("Inactivity", false, false);
     display.subMessage(wasOpen ? "Vault locked" : "Press any key", 0);
+#ifdef K132_BLE_PREVIEW
+    // Preserve the output indicator while waiting for wake.
+    input.waitPress();
+#else
     ledService.showLed();
     input.waitPress();
     ledService.clearLed();
+#endif
     display.setBrightness(globalState.getSelectedScreenBrightness());
     globalState.setVaultIsLocked(false);
 }

@@ -1,3 +1,24 @@
+#ifdef K132_BLE_PREVIEW
+#include <Services/BleOutput.h>
+#include <Services/OutputLight.h>
+namespace BleOutput {
+bool chosen=false, up=false;
+int sends=0, removals=0;
+bool changeLink=false;
+uint32_t generation=0;
+uint32_t epoch(){return generation;}
+uint8_t applied=255;
+void poll(){applied=OutputLight::level;}
+bool devices(std::vector<std::string>& names){names={"first","second"}; return true;}
+bool forget(const std::string& name){++removals; return name=="second";}
+bool selected(){return chosen;}
+bool online(){return up;}
+bool pair(IInput&){chosen=up=true; return true;}
+void useUsb(){chosen=up=false;}
+std::string host(){return "Dummy host";}
+bool send(const std::string&,const uint8_t*){++sends; return up;}
+}
+#endif
 // No access to real USB, SD, NVS, a display or any stored credentials.
 #include <cassert>
 #include <iostream>
@@ -50,6 +71,12 @@ struct Sequence : IInput {
     uint32_t tick = 0;
     uint32_t restoreScreenTimeout = 0;
     char handler() override {
+#ifdef K132_BLE_PREVIEW
+        if (BleOutput::changeLink) {
+            BleOutput::changeLink=false;
+            ++BleOutput::generation;
+        }
+#endif
         assert(!input.empty()); // no hangs on incorrect control flow
         fakeMillis += tick;
         if (restoreScreenTimeout) {
@@ -724,6 +751,54 @@ static void checkUi(UsbService& usb, const std::string& typed) {
     }
     reports.clear();
     std::cout << "PASS  14/14 simulated keys through editor, JSON and US HID reports\n";
+#ifdef K132_BLE_PREVIEW
+    nvs.saveString(OutputLight::key,"invalid");
+    utility.handleLoadNvs();
+    assert(OutputLight::level==1 && BleOutput::applied==1);
+    const auto screenBefore = state.getSelectedScreenBrightness();
+    for (unsigned step : {2,3,4,0,1}) {
+        input.input = ";\n/\n,";
+        utility.handleGeneralSettings();
+        assert(OutputLight::level==step && BleOutput::applied==step);
+        assert(nvs.getString(OutputLight::key)==OutputLight::labels[step]);
+        assert(state.getSelectedScreenBrightness()==screenBefore);
+        OutputLight::level=255;
+        utility.handleLoadNvs();
+        assert(OutputLight::level==step && BleOutput::applied==step);
+    }
+    input.input = ";\n/\x1b,";
+    utility.handleGeneralSettings();
+    assert(OutputLight::level==1 && nvs.getString(OutputLight::key)=="25%");
+    Preferences::failWrites=true;
+    input.input = ";\n/\n,";
+    utility.handleGeneralSettings();
+    Preferences::failWrites=false;
+    assert(OutputLight::level==1 && BleOutput::applied==1 && nvs.getString(OutputLight::key)=="25%");
+    std::cout << "PASS  LED levels, Off, reload, invalid data, display separation, cancel and write failure\n";
+    input.input = ".......\n\n,";
+    utility.handleGeneralSettings();
+    assert(BleOutput::selected() && !BleOutput::sends);
+    input.input = ",";
+    assert(!utility.handleUsbTyping("dummy") && !BleOutput::sends);
+    input.input = "\n";
+    assert(utility.handleUsbTyping("dummy") && BleOutput::sends==1);
+    BleOutput::changeLink=true;
+    input.input = "\n";
+    assert(!utility.handleUsbTyping("dummy") && BleOutput::sends==1 && reports.empty());
+    BleOutput::up=false;
+    assert(!utility.handleUsbTyping("dummy") && reports.empty() && BleOutput::sends==1);
+    input.input = ".......\n\n,";
+    utility.handleGeneralSettings();
+    assert(!BleOutput::selected() && reports.empty());
+    input.input = "........\n.\n,,";
+    utility.handleGeneralSettings();
+    assert(!BleOutput::removals);
+    input.input = "........\n.\n\n,";
+    utility.handleGeneralSettings();
+    assert(BleOutput::removals==1 && view.message=="Host forgotten");
+    std::cout << "PASS  stale BLE confirmation, cancel forget and remove selected host\n";
+    std::cout << "PASS  BLE selection, cancel, confirmation, offline block, explicit USB return\n";
+#endif
     // Select USB test. Cancel once and then confirm once.
     input.input = ".\n,,";
     utility.handleGeneralSettings();

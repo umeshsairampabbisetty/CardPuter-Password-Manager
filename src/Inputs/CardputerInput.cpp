@@ -1,3 +1,6 @@
+#ifdef K132_BLE_PREVIEW
+#include <Services/BleOutput.h>
+#endif
 #include "CardputerInput.h"
 
 namespace inputs {
@@ -6,6 +9,9 @@ char CardputerInput::handler() { return readKey(false); }
 char CardputerInput::editKey() { return readKey(true); }
 
 char CardputerInput::readKey(bool editing) {
+#ifdef K132_BLE_PREVIEW
+    BleOutput::poll();
+#endif
     M5Cardputer.update();
     auto& keyboard = M5Cardputer.Keyboard;
     const bool go = M5Cardputer.BtnA.wasPressed();
@@ -64,6 +70,9 @@ void CardputerInput::waitPress() {
     // Consume the wake gesture, including its release, on this screen.
     bool pressed = false;
     while (true) {
+#ifdef K132_BLE_PREVIEW
+        BleOutput::poll();
+#endif
         M5Cardputer.update();
         if (M5Cardputer.BtnA.isPressed() || M5Cardputer.Keyboard.isPressed()) {
             pressed = true;
