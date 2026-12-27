@@ -9,12 +9,17 @@ Use disposable data and a spare microSD. Keep the previous working image and a p
 3. Expect `BbZzCcMm%5@#"?` exactly once, without Enter. Check that cancel, unplugging and reconnecting never type on their own.
 4. Compare connecting with the switch off, connecting after starting on battery and reconnecting while powered. Report the [sample result](../.github/ISSUE_TEMPLATE/usb-test.md) for each separately.
 
-## Check Bluetooth on 1.3.0
+## Check Bluetooth on 1.3.1
 
 1. Start in USB mode. Choose English (US), select Bluetooth under Output and approve the intended host. Run BLE test using the same blank document and sample as above.
 2. Cancel a dummy field send. Confirm a second request and check for exactly one copy. Disconnect while a confirmation is open. Reconnect within 90 seconds and check that the old confirmation cannot type.
 3. Verify that disconnecting during typing stops further input, with no replay or USB fallback. Check timeout, return to USB, then cancel and confirm forgetting a test host separately.
 4. Check all LED levels, restart with Off selected, and verify that the screen brightness remains independent.
+
+## Check list navigation on 1.3.1
+
+- Search a disposable vault with duplicate names and more than four matches. Wrap to the last page and confirm that opening, editing and deleting affect only the selected row. Clear the search and reopen the vault to check the saved result.
+- Browse several SD folders, then return to a previous folder. The browser reads its contents again to keep memory use bounded.
 
 ## Check the editor and vault
 

@@ -58,7 +58,7 @@ void CardputerView::welcome(uint8_t defaultBrightness) {
 #ifdef CARDPUTER_USB_PROBE
     Display->print("USB probe");
 #elif defined(K132_BLE_PREVIEW)
-    Display->print("Firmware 1.3.0");
+    Display->print("Firmware 1.3.1");
 #else
     Display->print("1.2.0");
 #endif

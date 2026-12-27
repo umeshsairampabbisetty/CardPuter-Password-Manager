@@ -1,6 +1,6 @@
 # Security and support
 
-1.3.0 is a regular release for learning and testing with disposable data. No version is recommended for real credentials. Older previews do not receive backports.
+1.3.1 is a regular release for learning and testing with disposable data. No version is recommended for real credentials. Older previews do not receive backports.
 
 ## Password visibility
 
