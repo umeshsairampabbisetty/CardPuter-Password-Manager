@@ -2,10 +2,11 @@
 
 Manage vaults on microSD and type a selected field over USB with the **original M5Stack Cardputer (K132)**.
 
-**[Download 1.1.0 for M5Launcher](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/releases/tag/1.1.0)** · [Source code](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/tree/1.1.0) · [Security notes](SECURITY.md)
+**[Download 1.2.0 for M5Launcher](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/releases/tag/1.2.0)** · [Source code](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/tree/1.2.0) · [Security notes](SECURITY.md)
 
-Choose `CardPuter-Password-Manager-1.1.0-K132-app-only.bin` for an existing compatible M5Launcher setup. It has no bootloader or partition table. **Do not use it for a standalone flash.**
+Choose `CardPuter-Password-Manager-1.2.0-K132-app-only.bin` for an existing compatible M5Launcher setup. It has no bootloader or partition table. **Do not use it for a standalone flash.**
 
+**Security review pending.** Use disposable credentials only. Account passwords are visible during editing.
 
 ## What's improved
 
@@ -16,9 +17,9 @@ Choose `CardPuter-Password-Manager-1.1.0-K132-app-only.bin` for an existing comp
 
 On the field screen, **OK** types the selected value into the active window, even when masked. If your Mac misses the keyboard after a battery start, connect the USB data cable with the Cardputer switch **OFF**.
 
-## Development build
+## Vault formats
 
-1.2.0-rc2 opens the SD browser directly. Choose **V2** (recommended, `.vaultv2`) or **Original** (faster, less secure, `.vault`). After unlocking an original vault, choose **Upgrade** to make a separate V2 copy or **Continue** to edit the original. RC1 `.vlt2` files still open. See [migration limits](SECURITY.md#120-rc2-storage) and [device checks](docs/TESTING.md) before testing.
+1.2.0 opens the SD browser directly. Choose **V2** (recommended, `.vaultv2`) or **Original** (faster, less secure, `.vault`). After unlocking an original vault, choose **Upgrade** to make a separate V2 copy or **Continue** to edit the original. RC1 `.vlt2` files still open. See [migration limits](SECURITY.md#120-storage) and [device checks](docs/TESTING.md) before testing.
 
 ## Build from source
 

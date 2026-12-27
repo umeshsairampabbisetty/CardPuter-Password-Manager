@@ -1,6 +1,6 @@
 # Security and support
 
-1.1.0 is a regular release for learning and testing with disposable data. No version is recommended for real credentials. Older previews do not receive backports.
+1.2.0 is a regular release for learning and testing with disposable data. No version is recommended for real credentials. Older previews do not receive backports.
 
 ## Password visibility
 
@@ -8,13 +8,13 @@ In 1.1.0, **account passwords are visible during creation and editing**. By defa
 
 **OK** on the field screen sends the selected text to the active USB host, even while masked. Use a trusted host and a blank local document with dummy data. Keep the device, launcher, card, recovery files and private backups under your control.
 
-## Unreleased changes
+## Session safeguards
 
 The first key after screen timeout wakes the display. Press OK again to send a field. Both Off modes ask for confirmation before you start opening or creating a vault. Cancel and select a timed mask if the setting is unexpected.
 
 If a file has changed since opening it, saving stops and the session closes. Preserve all copies. The change check only covers the current session and assumes one writer. If a write fails, keep all files, including any .prev and .next copies.
 
-## 1.2.0-rc2 storage
+## 1.2.0 storage
 
 V2 is the default for creation and uses `.vaultv2`. Existing RC1 `.vlt2` files keep their name. The CPV2 header selects a fixed layout and 600,000 PBKDF2-HMAC-SHA256 iterations with a 16-byte salt. Mbed TLS AES-256-GCM protects a random data key and the vault contents with separate 12-byte IVs and 16-byte tags. The header is authenticated. Saves reuse the unlocked data key with a fresh IV. Locking clears the session key. A complete older file can still be restored without detection after locking.
 
