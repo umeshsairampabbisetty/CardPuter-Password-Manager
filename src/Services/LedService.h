@@ -4,17 +4,16 @@
 #include <FastLED.h>
 #include <States/GlobalState.h>
 
-#define LED_PIN 21 // Builtin, TODO: use context
+static constexpr uint8_t LED_PIN = 21; // Original K132, M5Unified 0.2.13 rgb_led
 
 class LedService {
 public:
+    static void setRgb(uint32_t rgb);
     void blink();
     void showLed();
     void clearLed();
 
-private:
-    GlobalState& globalState = GlobalState::getInstance();
-    CRGB leds[1];
+
 };
 
 

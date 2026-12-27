@@ -1,3 +1,6 @@
+#ifdef K132_BLE_PREVIEW
+#include <Services/BleOutput.h>
+#endif
 #include "CardputerView.h"
 #include "PasswordLayout.h"
 
@@ -13,6 +16,26 @@ void CardputerView::initialize() {
     Display->setTextDatum(middle_center);
     Display->setFont(&fonts::Font0);
 }
+
+#ifdef K132_BLE_PREVIEW
+void CardputerView::bluetoothPrompt(const char* title, const char* detail, const char* hint) {
+    Display->fillScreen(BACKGROUND_COLOR);
+    Display->setTextSize(TEXT_WIDE);
+    Display->setTextColor(TEXT_COLOR);
+    Display->drawCenterString("Bluetooth", 120, 7);
+    Display->fillRoundRect(9, 30, 222, 72, DEFAULT_ROUND_RECT, RECT_COLOR_DARK);
+    Display->drawRoundRect(9, 30, 222, 72, DEFAULT_ROUND_RECT, PRIMARY_COLOR);
+    Display->setTextColor(PRIMARY_COLOR);
+    Display->drawCenterString(title, 120, 40);
+    Display->setTextColor(TEXT_COLOR);
+    Display->setTextSize(TEXT_BIG);
+    Display->drawCenterString(detail, 120, 66);
+    Display->setTextSize(TEXT_SMALL);
+    Display->setTextColor(PRIMARY_COLOR);
+    Display->drawCenterString(hint, 120, 115);
+    Display->setTextColor(TEXT_COLOR);
+}
+#endif
 
 void CardputerView::welcome(uint8_t defaultBrightness) {
     Display->fillRoundRect(10, 13, 215, 30, 5, RECT_COLOR_DARK); // Around main title
@@ -34,6 +57,8 @@ void CardputerView::welcome(uint8_t defaultBrightness) {
     Display->setTextSize(1);
 #ifdef CARDPUTER_USB_PROBE
     Display->print("USB probe");
+#elif defined(K132_BLE_PREVIEW)
+    Display->print("Firmware 1.3.0");
 #else
     Display->print("1.2.0");
 #endif
@@ -514,7 +539,11 @@ void CardputerView::value(std::string label, std::string value) {
 
     Display->setCursor(72, 125);
     Display->setTextColor(PRIMARY_COLOR);
+#ifdef K132_BLE_PREVIEW
+    Display->print(BleOutput::selected() ? "to confirm BLE" : "to send via USB");
+#else
     Display->print("to send via USB");
+#endif
 
     Display->setTextColor(TEXT_COLOR);
 }

@@ -45,13 +45,13 @@ def check_table(data):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--env", choices=["m5stack-stamps3", "k132-usb-probe"], default="m5stack-stamps3")
+    parser.add_argument("--env", choices=["m5stack-stamps3", "k132-usb-probe", "k132-ble-test", "k132-ble-preview"], default="m5stack-stamps3")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--standalone", action="store_true", help="merge the reviewed default K132 build")
     action.add_argument("--verify-standalone", type=Path, metavar="FILE", help="compare a merged file to this build")
     args = parser.parse_args()
     packaging = args.standalone or args.verify_standalone is not None
-    require(not packaging or args.env == "m5stack-stamps3", "Never package the USB probe")
+    require(not packaging or args.env == "m5stack-stamps3", "Never package a diagnostic image")
     components = {}
     build = build_root / args.env
     for path, limit in [(build / "bootloader.bin", 0x8000), (build / "partitions.bin", 0x1000),
@@ -72,6 +72,17 @@ def main():
             if path.name == "firmware.bin":
                 require((b"Plug in, then OK" in data) == (args.env == "k132-usb-probe"),
                         "Unexpected USB startup variant")
+            if path.name == "firmware.bin":
+                require((b"K132 BLE Test" in data) == (args.env == "k132-ble-test"),
+                        "Unexpected BLE trial configuration")
+                require((b"K132 Vault" in data) == (args.env == "k132-ble-preview"),
+                        "Unexpected integrated BLE configuration")
+                if args.env == "k132-ble-preview":
+                    require(b".vaultv2" in data and b'BbZzCcMm%5@#"?' in data and b"Firmware 1.3.0" in data,
+                            "Missing vault, sample or release marker")
+                if args.env == "k132-ble-test":
+                    require(b'BbZzCcMm%5@#"?' in data and b".vaultv2" not in data,
+                            "Unexpected sample or vault storage in BLE test")
         components[path] = data
         print(path.name, len(data), digest)
     if packaging:

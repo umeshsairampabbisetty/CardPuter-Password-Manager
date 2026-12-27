@@ -60,3 +60,17 @@ jobs:
           git -C "$MBEDTLS_ROOT" checkout --detach FETCH_HEAD
           make -C "$MBEDTLS_ROOT/library" -j 2 libmbedcrypto.a
           sh tests/host/vault-roundtrip.sh
+      - name: Build and verify the K132 Bluetooth release
+        run: |
+          pio run -e k132-ble-preview -j 2
+          python tools/check-build.py --env k132-ble-preview
+      - name: Check output selection, Bluetooth typing, reconnect and LED levels
+        env:
+          CXX: clang++
+        run: |
+          BLE_PREVIEW=1 sh tests/host/run.sh
+          python tests/host/ble-sample.py
+          for suite in ble-keys ble-reconnect output-light; do
+            "$CXX" -std=c++17 -fsanitize=address,undefined -Isrc -Itests/host/fakes "tests/host/$suite.cpp" lib/USBHIDKeyboard/KeyboardLayout_en_US.cpp -o "$RUNNER_TEMP/$suite"
+            "$RUNNER_TEMP/$suite"
+          done
