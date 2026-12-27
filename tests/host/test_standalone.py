@@ -52,12 +52,14 @@ class PackageTest(unittest.TestCase):
             with self.subTest(length=len(bad)), self.assertRaises(ValueError):
                 standalone.verify(bad, self.components)
 
-    def test_reject_probe(self):
-        result = subprocess.run([sys.executable, "tools/check-build.py", "--env",
-                                 "k132-usb-probe", "--standalone"], cwd=ROOT,
-                                capture_output=True, text=True)
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("Never package the USB probe", result.stderr)
+    def test_reject_non_standalone_targets(self):
+        for env in ("k132-usb-probe", "k132-ble-test", "k132-ble-preview"):
+            with self.subTest(env=env):
+                result = subprocess.run(
+                    [sys.executable, "tools/check-build.py", "--env", env, "--standalone"],
+                    cwd=ROOT, capture_output=True, text=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Never package a diagnostic image", result.stderr)
 
     @patch("standalone.subprocess.run")
     def test_reject_layout_changes(self, run):
