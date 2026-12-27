@@ -1,9 +1,9 @@
 #ifndef KEYBOARD_LAYOUT_ENUM_H
 #define KEYBOARD_LAYOUT_ENUM_H
 
-#include <unordered_map>
+#include <utility>
 #include <string>
-#include <map>
+#include <iterator>
 #include <vector>
 #include <Services/UsbService.h>
 
@@ -24,30 +24,39 @@ enum class KeyboardLayoutEnum {
 
 class KeyboardLayoutMapper {
 public:
-    // Associated label and layout
-    inline static const std::map<std::string, const uint8_t*> layoutMap = {
-        {"English (US)", KeyboardLayout_en_US},
+    // Keep the existing alphabetical menu order without a heap-allocated tree.
+    inline static constexpr std::pair<const char*, const uint8_t*> layoutMap[] = {
+        {"Danish (DK)", KeyboardLayout_da_DK},
         {"English (UK)", KeyboardLayout_en_UK},
+        {"English (US)", KeyboardLayout_en_US},
         {"French (FR)", KeyboardLayout_fr_FR},
         {"German (DE)", KeyboardLayout_de_DE},
+        {"Hungarian (HU)", KeyboardLayout_hu_HU},
         {"Italian (IT)", KeyboardLayout_it_IT},
-        {"Spanish (ES)", KeyboardLayout_es_ES},
-        {"Portuguese (PT)", KeyboardLayout_pt_PT},
         {"Portuguese (BR)", KeyboardLayout_pt_BR},
-        {"Danish (DK)", KeyboardLayout_da_DK},
+        {"Portuguese (PT)", KeyboardLayout_pt_PT},
+        {"Spanish (ES)", KeyboardLayout_es_ES},
         {"Swedish (SE)", KeyboardLayout_sv_SE},
-        {"Hungarian (HU)", KeyboardLayout_hu_HU}
     };
 
-    static const uint8_t* toLayout(const std::string& layoutName) {
-        auto it = layoutMap.find(layoutName);
-        return it != layoutMap.end() ? it->second : KeyboardLayout_en_US;
+    static const uint8_t* findLayout(const std::string& name) {
+        for (const auto& item : layoutMap)
+            if (name == item.first) return item.second;
+        return nullptr;
+    }
+
+    static bool isKnown(const std::string& name) { return findLayout(name) != nullptr; }
+
+    static const uint8_t* toLayout(const std::string& name) {
+        const auto* layout = findLayout(name);
+        return layout ? layout : KeyboardLayout_en_US;
     }
 
     static std::vector<std::string> getAllLayoutNames() {
         std::vector<std::string> names;
+        names.reserve(std::size(layoutMap));
         for (const auto& pair : layoutMap) {
-            names.push_back(pair.first);
+            names.emplace_back(pair.first);
         }
         return names;
     }

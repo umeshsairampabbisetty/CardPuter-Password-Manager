@@ -2,9 +2,9 @@
 
 Manage vaults on microSD and type a selected field over USB or Bluetooth with the **original M5Stack Cardputer (K132)**.
 
-**[Download 1.3.0 for M5Launcher](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/releases/tag/1.3.0)** · [Source code](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/tree/1.3.0) · [Security notes](SECURITY.md)
+**[Download 1.3.1 for M5Launcher](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/releases/tag/1.3.1)** · [Source code](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/tree/1.3.1) · [Security notes](SECURITY.md)
 
-Choose `CardPuter-Password-Manager-1.3.0-K132-app-only.bin` for an existing compatible M5Launcher setup. It has no bootloader or partition table. **Do not use it for a standalone flash.**
+Choose `CardPuter-Password-Manager-1.3.1-K132-app-only.bin` for an existing compatible M5Launcher setup. It has no bootloader or partition table. **Do not use it for a standalone flash.**
 
 **Security review pending.** Use disposable credentials only. Account passwords are visible during editing.
 

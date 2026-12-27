@@ -155,7 +155,7 @@ void UtilityController::handleLoadNvs() {
 #endif
     globalState.setPasswordMask(nvsService.getString(PasswordMask::key));
     const auto savedLayout = nvsService.getString(globalState.getNvsKeyboardLayout());
-    if (KeyboardLayoutMapper::layoutMap.count(savedLayout)) {
+    if (KeyboardLayoutMapper::isKnown(savedLayout)) {
         globalState.setSelectedKeyboardLayout(savedLayout);
         usbService.setLayout(KeyboardLayoutMapper::toLayout(savedLayout));
     } else {
@@ -192,8 +192,8 @@ void UtilityController::handleLoadNvs() {
 }
 
 bool UtilityController::handleGeneralSettings() {
-    std::vector<std::string> timeLabels = timeTransformer.getAllTimeLabels();
-    std::vector<uint32_t> timeValues = timeTransformer.getAllTimeValues();
+    const auto& timeLabels = timeTransformer.getAllTimeLabels();
+    const auto& timeValues = timeTransformer.getAllTimeValues();
     std::vector<std::string> settingLabels = {"Keyboard", "USB test", "Editor test", "Brightness", "Screen off", "Vault lock", "Pass mask"};
     auto selectedLayout = globalState.getSelectedKeyboardLayout();
     if (selectedLayout.empty()) selectedLayout = "Choose...";

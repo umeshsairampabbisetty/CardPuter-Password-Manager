@@ -12,7 +12,7 @@ private:
 public:
     void addCategory(const Category& category);
     const std::vector<Category>& getAllCategories() const;
-    void setCategories(std::vector<Category>& cats);
+    void setCategories(std::vector<Category> cats);
     const Category& findCategoryByIndex(size_t index) const;
     bool deleteCategoryByIndex(size_t index);
     bool updateCategory(size_t index, const Category& updatedCategory);

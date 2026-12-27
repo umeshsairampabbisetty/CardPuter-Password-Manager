@@ -23,8 +23,8 @@ public:
     void addCategory(const Category& category);
     void updateCategory(size_t index, const Category& updatedCategory);
     Category findCategoryByIndex(size_t index) const;
-    std::vector<Category> getAllCategories() const;
-    void setCategories(std::vector<Category>& cats);
+    const std::vector<Category>& getAllCategories() const;
+    void setCategories(std::vector<Category> cats);
 
     // Méthodes utilitaires
     std::vector<Category> sortCategoriesByName() const;

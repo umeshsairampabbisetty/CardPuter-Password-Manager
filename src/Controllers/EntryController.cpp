@@ -1,5 +1,16 @@
 #include "EntryController.h"
 
+namespace {
+// Keep the repository in storage order. Only the labels are newest-first.
+std::vector<std::string> newestLabels(const std::vector<Entry>& entries) {
+    std::vector<std::string> labels;
+    labels.reserve(entries.size());
+    for (auto it = entries.rbegin(); it != entries.rend(); ++it)
+        labels.push_back(it->getServiceName());
+    return labels;
+}
+}
+
 EntryController::EntryController(IView& display,
                                  IInput& input,
                                  HorizontalSelector& horizontalSelector,
@@ -27,16 +38,15 @@ EntryController::EntryController(IView& display,
       nvsService(nvsService),
       modelTransformer(modelTransformer) {}
 
-ActionEnum EntryController::actionFieldSelected(Field field) {
+ActionEnum EntryController::actionFieldSelected(const Field& field) {
     auto action = fieldActionSelector.select(field.getLabel(), field.getValue());
 
     return action;
 }
 
 Entry EntryController::handleEntrySelection(size_t& row) {
-    auto entries = entryService.getAllEntries();
-    std::reverse(entries.begin(), entries.end()); // last created in first
-    auto labels = modelTransformer.toStrings(entries);
+    const auto& entries = entryService.getAllEntries();
+    const auto labels = newestLabels(entries);
     auto selectedIndex = verticalSelector.select(entryService.getVaultName(), labels, true, true);
 
     row = std::string::npos;
@@ -44,16 +54,19 @@ Entry EntryController::handleEntrySelection(size_t& row) {
         return entryService.getEmptyEntry();
     }
     row = entries.size() - 1 - selectedIndex;
-    return entries[selectedIndex];
+    return entries[row];
 }
 
 Field EntryController::handleFieldSelection(Entry& selectedEntry) {
-    auto fieldValues = modelTransformer.toStrings(selectedEntry);
+    // Never put the original password into the menu buffer when masked.
+    std::vector<std::string> fieldValues;
+    fieldValues.reserve(3);
+    fieldValues.push_back(selectedEntry.getUsername());
+    if (globalState.getPasswordMask().hideSaved()) fieldValues.emplace_back("********");
+    else fieldValues.push_back(selectedEntry.getPassword());
+    fieldValues.push_back(selectedEntry.getNotes());
     std::vector<std::string> fieldLabels = {"User", "Pass", "Note"};
     std::vector<std::string> shortcuts = {"U", "P", "N"};
-    // Pass only the masked preview to the menu. The selected field still
-    // carries the original value for editing and deliberate USB sends.
-    if (globalState.getPasswordMask().hideSaved()) fieldValues[1] = "********";
     auto selectedIndex = verticalSelector.select(selectedEntry.getServiceName(), fieldValues, true, false, fieldLabels, shortcuts, true);
 
     if (selectedIndex == -1) {
@@ -83,7 +96,7 @@ bool EntryController::handleEntryCreation() {
     // Get the last used username
     auto lastUsername = globalState.getLastUsedUsername();
     if (lastUsername.empty()) {
-        auto entries = entryService.getAllEntries();
+        const auto& entries = entryService.getAllEntries();
 
         if (!entries.empty()) {
             lastUsername = entries.back().getUsername();
@@ -102,7 +115,7 @@ bool EntryController::handleEntryCreation() {
     if (globalState.getVaultIsLocked()) return false;
     auto notes = stringPromptSelector.select("Notes (Optional)", "Enter notes (OK to pass)", "", false, true, false, 0);
     if (globalState.getVaultIsLocked()) return false;
-    notes = notes.empty() ? "No notes" : notes;
+    if (notes.empty()) notes = "No notes";
 
     auto entry = Entry(servicerName, username, password, notes);
     entryService.addEntry(entry);
@@ -139,10 +152,9 @@ bool EntryController::handleEntryDeletion() {
     bool entryUpdated = false;
 
     while (true) {
-        auto entries = entryService.getAllEntries();
+        const auto& entries = entryService.getAllEntries();
         if (entries.empty()) break;
-        std::reverse(entries.begin(), entries.end()); // last created in first
-        auto labels = modelTransformer.toStrings(entries);
+        const auto labels = newestLabels(entries);
         std::vector<std::string> delLabels(labels.size(), "Del");
         auto selectedIndex = verticalSelector.select("Select to remove", labels, true, true, delLabels);
         if (selectedIndex == -1) {break;}

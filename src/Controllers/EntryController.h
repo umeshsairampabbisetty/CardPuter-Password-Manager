@@ -37,7 +37,7 @@ public:
                     NvsService& nvsService,
                     ModelTransformer& modelTransformer);
 
-    ActionEnum actionFieldSelected(Field field);
+    ActionEnum actionFieldSelected(const Field& field);
 
     Entry handleEntrySelection(size_t& row);
     Field handleFieldSelection(Entry& selectedEntry);

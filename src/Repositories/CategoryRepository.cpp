@@ -1,4 +1,5 @@
 #include "CategoryRepository.h"
+#include <utility>
 #include <algorithm>
 
 void CategoryRepository::addCategory(const Category& category) {
@@ -9,8 +10,8 @@ const std::vector<Category>& CategoryRepository::getAllCategories() const {
     return categories;
 }
 
-void CategoryRepository::setCategories(std::vector<Category>& cats) {
-    categories = cats;
+void CategoryRepository::setCategories(std::vector<Category> cats) {
+    categories = std::move(cats);
 }
 
 const Category& CategoryRepository::findCategoryByIndex(size_t index) const {

@@ -1,4 +1,5 @@
 #include "CategoryService.h"
+#include <utility>
 
 
 bool CategoryService::validateCategory(const Category& category) const {
@@ -28,12 +29,12 @@ Category CategoryService::findCategoryByIndex(size_t index) const {
     return category;
 }
 
-std::vector<Category> CategoryService::getAllCategories() const {
+const std::vector<Category>& CategoryService::getAllCategories() const {
     return repository.getAllCategories();
 }
 
-void CategoryService::setCategories(std::vector<Category>& cats) {
-    repository.setCategories(cats);
+void CategoryService::setCategories(std::vector<Category> cats) {
+    repository.setCategories(std::move(cats));
 }
 
 std::vector<Category> CategoryService::sortCategoriesByName() const {

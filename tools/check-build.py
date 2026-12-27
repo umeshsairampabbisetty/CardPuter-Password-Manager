@@ -78,7 +78,7 @@ def main():
                 require((b"K132 Vault" in data) == (args.env == "k132-ble-preview"),
                         "Unexpected integrated BLE configuration")
                 if args.env == "k132-ble-preview":
-                    require(b".vaultv2" in data and b'BbZzCcMm%5@#"?' in data and b"Firmware 1.3.0" in data,
+                    require(b".vaultv2" in data and b'BbZzCcMm%5@#"?' in data and b"Firmware 1.3.1" in data,
                             "Missing vault, sample or release marker")
                 if args.env == "k132-ble-test":
                     require(b'BbZzCcMm%5@#"?' in data and b".vaultv2" not in data,

@@ -1,4 +1,5 @@
 #include "VaultController.h"
+#include <utility>
 #include <Services/ProtectedVault.h>
 #include <mbedtls/sha256.h>
 
@@ -307,7 +308,6 @@ bool VaultController::loadSdVault() {
     }
     
     // Explore folder to find a .vault file
-    std::vector<std::string> elementNames;
     do {
         // Current path is a file
         if (sdService.isFile(currentPath)) {
@@ -334,7 +334,7 @@ bool VaultController::loadSdVault() {
         
         // Load Elements
         display.subMessage("Loading...", 0);
-        elementNames = sdService.getCachedDirectoryElements(currentPath);
+        const auto elementNames = sdService.listElements(currentPath);
         if (elementNames.empty()) {
             display.subMessage("No elements found", 2000);
             if (currentPath == "/") {
@@ -425,9 +425,9 @@ bool VaultController::loadDataFromEncryptedFile(std::string path) {
     }
     vaultKey.discardPlaintext();
     auto name = sdService.getFileName(target);
-    entryService.setEntries(entries);
+    entryService.setEntries(std::move(entries));
     entryService.setContainerName(name);
-    categoryService.setCategories(categories);
+    categoryService.setCategories(std::move(categories));
     globalState.setLoadedVaultPath(target);
     nvsService.saveString(globalState.getNvsLastUsedVaultPath(), sdService.getParentDirectory(target));
     guard.accepted = true;

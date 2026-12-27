@@ -2,9 +2,10 @@
 .vscode/
 .DS_Store
 *.vault
-*.vault.next
-*.vault.prev
-*.vault.bak
-*.vault.tmp
+*.vault.*
+*.vaultv2
+*.vaultv2.*
+*.vlt2
+*.vlt2.*
 
 __pycache__/

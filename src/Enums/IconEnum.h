@@ -1,8 +1,8 @@
 #ifndef ICON_ENUM_H
 #define ICON_ENUM_H
 
-#include <unordered_map>
-#include <functional>
+#include <string>
+#include <vector>
 
 enum class IconEnum {
     None,
@@ -18,23 +18,22 @@ enum class IconEnum {
 class IconEnumMapper {
 public:
     static std::string toString(IconEnum icon) {
-        static const std::unordered_map<IconEnum, std::string> iconToStringMap = {
-            {IconEnum::None, "None"},
-            {IconEnum::CreateVault, "Create Vault"},
-            {IconEnum::LoadVault, "Load Vault"},
-            {IconEnum::SdCard, "Load File"},
-            {IconEnum::Settings, "Settings"},
-            {IconEnum::AddEntry, "New Password"},
-            {IconEnum::SelectEntry, "My Passwords"},
-            {IconEnum::DeleteEntry, "Del Password"}
-        };
-
-        auto it = iconToStringMap.find(icon);
-        return it != iconToStringMap.end() ? it->second : "Unknown Icon";
+        switch (icon) {
+            case IconEnum::None: return "None";
+            case IconEnum::CreateVault: return "Create Vault";
+            case IconEnum::LoadVault: return "Load Vault";
+            case IconEnum::SdCard: return "Load File";
+            case IconEnum::Settings: return "Settings";
+            case IconEnum::AddEntry: return "New Password";
+            case IconEnum::SelectEntry: return "My Passwords";
+            case IconEnum::DeleteEntry: return "Del Password";
+        }
+        return "Unknown Icon";
     }
 
     static std::vector<std::string> getIconNames(const std::vector<IconEnum>& icons) {
         std::vector<std::string> iconNames;
+        iconNames.reserve(icons.size());
         for (const auto& icon : icons) {
             iconNames.push_back(toString(icon));
         }

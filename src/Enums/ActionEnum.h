@@ -1,6 +1,5 @@
 #ifndef ACTION_ENUM_H
 #define ACTION_ENUM_H
-#include <unordered_map>
 #include <vector>
 #include <string>
 
@@ -32,29 +31,28 @@ enum class ActionEnum {
 class ActionEnumMapper {
 public:
     static std::string toString(ActionEnum action) {
-        static const std::unordered_map<ActionEnum, std::string> actionToStringMap = {
-            {ActionEnum::None, "None"},
-            {ActionEnum::OpenVault, "Open SD Vault"},
-            {ActionEnum::CreateVault, "Create Vault"},
-            {ActionEnum::CloseVault, "Close Vault"},
-            {ActionEnum::LoadSdVault, "SD Vault"},
-            {ActionEnum::LoadNvsVault, "NVS Vault"},
-            {ActionEnum::SelectEntry, "My Passwords"},
-            {ActionEnum::CreateEntry, "New Password"},
-            {ActionEnum::DeleteEntry, "Del Password"},
-            {ActionEnum::SelectField, "Select Field"},
-            {ActionEnum::UpdateField, "Update Field"},
-            {ActionEnum::SendToUsb, "Send to USB"},
-            {ActionEnum::ShowHelp, "Show Help"},
-            {ActionEnum::UpdateSettings, "Settings"}
-        };
-
-        auto it = actionToStringMap.find(action);
-        return it != actionToStringMap.end() ? it->second : "Unknown Action";
+        switch (action) {
+            case ActionEnum::None: return "None";
+            case ActionEnum::OpenVault: return "Open SD Vault";
+            case ActionEnum::CreateVault: return "Create Vault";
+            case ActionEnum::CloseVault: return "Close Vault";
+            case ActionEnum::LoadSdVault: return "SD Vault";
+            case ActionEnum::LoadNvsVault: return "NVS Vault";
+            case ActionEnum::SelectEntry: return "My Passwords";
+            case ActionEnum::CreateEntry: return "New Password";
+            case ActionEnum::DeleteEntry: return "Del Password";
+            case ActionEnum::SelectField: return "Select Field";
+            case ActionEnum::UpdateField: return "Update Field";
+            case ActionEnum::SendToUsb: return "Send to USB";
+            case ActionEnum::ShowHelp: return "Show Help";
+            case ActionEnum::UpdateSettings: return "Settings";
+        }
+        return "Unknown Action";
     }
 
     static std::vector<std::string> getActionNames(const std::vector<ActionEnum>& actions) {
         std::vector<std::string> actionNames;
+        actionNames.reserve(actions.size());
         for (const auto& action : actions) {
             actionNames.push_back(toString(action));
         }

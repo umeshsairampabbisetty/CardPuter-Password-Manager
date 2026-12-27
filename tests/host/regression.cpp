@@ -243,7 +243,11 @@ static void checkUsb(UsbService& usb) {
     checkReport(7,0x24,2); checkReport(9,0x87,2); checkReport(11,0x87,0);
     checkReport(13,0x34,0); checkReport(15,0x2c,0);
     checkReport(17,0x2f,2); checkReport(19,0x2c,0); checkReport(21,0x64,2);
+    const auto names = KeyboardLayoutMapper::getAllLayoutNames();
+    assert(names.size() == 11 && std::is_sorted(names.begin(), names.end()) && names[2]=="English (US)");
+    assert(!KeyboardLayoutMapper::isKnown("invalid") && KeyboardLayoutMapper::toLayout("invalid")==KeyboardLayout_en_US);
     for (const auto& pair : KeyboardLayoutMapper::layoutMap) {
+        assert(KeyboardLayoutMapper::toLayout(pair.first)==pair.second);
         reports.clear();
         usb.setLayout(pair.second);
         assert(usb.sendString("B%5@#") == Result::Sent && reports.size() == 11);
@@ -435,6 +439,33 @@ static void checkUi(UsbService& usb, const std::string& typed) {
     ModelTransformer models;
     EntryController controller(view,input,horizontal,vertical,actions,confirm,prompt,
         duplicateService,unused,usb,leds,nvs,models);
+    // Exercise a full list, a partial final page and duplicate display labels.
+    {
+        std::vector<Entry> batch;
+        for (size_t i=0; i<100; ++i)
+            batch.emplace_back(i%10==0 ? "TeSt" : "Other", std::to_string(i), "dummy", "");
+        const auto* buffer = batch.data();
+        duplicateService.setEntries(std::move(batch));
+        assert(duplicateService.getAllEntries().data()==buffer);
+        size_t index=0;
+        input.input="test;\n";
+        const auto picked=controller.handleEntrySelection(index);
+        assert(index==0 && picked.getUsername()=="0");
+        assert(view.displayedOptions.size()==2 && view.lastSelectedIndex==1);
+        input.input="test....\n\n,";
+        assert(controller.handleEntryDeletion());
+        const auto& remaining=duplicateService.getAllEntries();
+        assert(remaining.size()==99 && remaining[49].getUsername()=="49" &&
+               remaining[50].getUsername()=="51");
+        duplicateService.setEntries({});
+        assert(duplicateService.getAllEntries().capacity()==0);
+        input.input="az";
+        assert(vertical.select("Shortcuts", {"abc","ab","b","ab","ab","ab"}, true,true,
+                               {"partial"}, {"","","","","","Z"})==5);
+        input.input="ab\b\b.\n";
+        assert(vertical.select("Clear", {"ab","other"},true,true)==1);
+        std::cout << "PASS  moved vault storage, 100 entries, page wrap, filtered delete, shortcuts and clearing search\n";
+    }
     Entry same("Demo", "User", "ac1", "notes");
     duplicateService.addEntry(same);
     duplicateService.addEntry(same);

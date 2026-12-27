@@ -19,8 +19,6 @@ private:
     IInput& input;
     InactivityManager& inactivityManager;
 
-    std::string toLowerCase(const std::string& input);
-    int checkShortcut(const std::vector<std::string>& shortcuts, char key);
     GlobalState& globalState = GlobalState::getInstance();
 };
 
