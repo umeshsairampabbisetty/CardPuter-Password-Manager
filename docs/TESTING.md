@@ -54,3 +54,45 @@ CXX=clang++ sh tests/host/run.sh
 ```
 
 The [CI workflow](../.github/workflows/checks.yml) includes the host Mbed TLS round trip and the USB probe build. Host checks cannot confirm device behavior.
+
+## Internal validation for 1.3.1 on 29 December 2026
+
+Source tree `54746ff4dcadc3280739fe40701a9ba4c7f451c9`. The local K132 BLE application matched the release app byte for byte (1,325,040 bytes, SHA-256 `53231aa0f293af76ba54e4e5db006411a439d717cbfa952b7783fdb78d3d19d9`). This check covers the application only.
+
+### S1 — Threat model
+
+| Boundary and risk | Expected protection | Remaining exposure |
+| --- | --- | --- |
+| Removed SD card or substituted save | V2 authenticates records and checks for changes during a session | An older valid copy can reopen after locking. Upgrade retains the less protected legacy file. Keep backups private. |
+| Interrupted save or full card | Verify staged writes and preserve recovery copies | Simulated storage cannot establish physical power-loss behavior. |
+| Unattended keyboard or visible display | Wake consumes the first key and lock clears session state | Mask settings can change before unlock. Editing shows passwords. RAM erasure remains unverified. |
+| USB or paired Bluetooth host | Deliberate send, fresh BLE confirmation and no automatic replay | Masked fields still type. Verify focus. Locking leaves BLE bonds and the link intact. |
+| Device, launcher and host software | Check the intended application against the release digest | Trusted software and physical custody are assumed. A matching digest cannot establish either. |
+
+### S2 — Host results
+
+Apple Clang 21.0.0 with AddressSanitizer and UndefinedBehaviorSanitizer reported no failures in these suites. Counts overlap.
+
+| Suite | Passing groups | Coverage |
+| --- | ---: | --- |
+| Default | 26 | Input, timeouts, parsing, simulated USB and storage faults including 769 write cutoffs |
+| BLE enabled | 29 | Shared cases plus confirmation, disconnect, reconnect and replay handling |
+| Vault | 9 | Mbed TLS round trips, rejected inputs, legacy copy and reopen, Node/OpenSSL interoperability |
+
+The offline checker, BLE sample and key mapping, reconnect timer, LED levels and five standalone packaging tests also passed. Packaging tests used the default configuration. No hardware was attached.
+
+Clang static analysis of controllers, selectors and UsbService raised one likely false positive in VaultController.cpp at line 414. Legacy JSON must be nonempty and the compared lengths must match. ProtectedVault.cpp also requires a record larger than its overhead before successful unlock, so contents() returns non-null data there. Recheck if those contracts change.
+
+Additional commands after the default host run, with the BLE build available and MBEDTLS_ROOT pointing to a built host Mbed TLS checkout (tested at `2fc8413bfcb51354c8e679141b17b3f1a5942561`).
+
+```sh
+python tools/check-build.py --env k132-ble-preview
+BLE_PREVIEW=1 CXX=clang++ sh tests/host/run.sh
+CXX=clang++ sh tests/host/vault-roundtrip.sh
+python tests/host/ble-sample.py
+python tests/host/test_standalone.py
+```
+
+### S3 — Pending on the original K132
+
+Use the checklists above with disposable data. Record the image digest, host OS, connection order and pass or fail for each case. Include a restart and restore from a private test backup, verify the original file after migration, and test stale confirmations after BLE reconnect. Record battery-first USB detection separately. Keep real credentials out of logs. These internal results do not constitute an independent audit.
