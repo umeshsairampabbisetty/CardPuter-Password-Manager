@@ -312,8 +312,9 @@ bool VaultController::loadSdVault() {
         // Current path is a file
         if (sdService.isFile(currentPath)) {
             if (sdService.validateVaultFile(currentPath)) {
-                std::string message = "Cannot open vault";
-                if (loadDataFromEncryptedFile(currentPath, message)) {
+                std::string message;
+                bool authFailed = false;
+                if (loadDataFromEncryptedFile(currentPath, message, authFailed)) {
                     sdService.close();
                     display.subMessage(message, 2000);
                     return true;
@@ -322,8 +323,18 @@ bool VaultController::loadSdVault() {
                         sdService.close();
                         return false;
                     }
-                    display.topBar("Unlock failed", false, false);
-                    display.subMessage(message, 3000);
+                    if (authFailed) {
+                        // The loader has already cleared its secrets. Both buttons dismiss only.
+                        input.suppressUntilRelease();
+                        confirmationSelector.select("Incorrect password", "or damaged vault file");
+                        if (globalState.getVaultIsLocked()) {
+                            sdService.close();
+                            return false;
+                        }
+                    } else {
+                        display.topBar("Unlock failed", false, false);
+                        display.subMessage("Cannot open vault", 3000);
+                    }
                 }
             } else {
                 display.subMessage("Invalid File", 2000);
@@ -364,8 +375,8 @@ bool VaultController::loadSdVault() {
     } while (true);
 }
 
-bool VaultController::loadDataFromEncryptedFile(std::string path, std::string& message) {
-    constexpr auto authError = "Wrong password or bad file";
+bool VaultController::loadDataFromEncryptedFile(std::string path, std::string& message, bool& authFailed) {
+    authFailed = false;
     CloseOnFailure guard;
     lockBoth();
     auto raw = sdService.readBinaryFile(path);
@@ -390,7 +401,7 @@ bool VaultController::loadDataFromEncryptedFile(std::string path, std::string& m
         if (json.empty() || json.size() > Session::MaxData ||
             cryptoService.generateChecksum(json, 32) != source.getChecksum() ||
             !jsonTransformer.parseVault(json, entries, categories)) {
-            message = authError;
+            authFailed = true;
             return false;
         }
         const auto choice = horizontalSelector.select("Legacy: less secure", {"Upgrade","Continue"},
@@ -426,7 +437,7 @@ bool VaultController::loadDataFromEncryptedFile(std::string path, std::string& m
         mbedtls_platform_zeroize(password.data(), password.size());
         const auto status = vaultKey.unlock(key, bytes(raw));
         if (status != Status::Ok) {
-            if (status == Status::Authentication) message = authError;
+            if (status == Status::Authentication) authFailed = true;
             return false;
         }
         Bytes{}.swap(raw);

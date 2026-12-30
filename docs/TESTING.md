@@ -102,6 +102,8 @@ The tester reported passes for all eight 1.3.1 groups (persistence, visibility, 
 - Wrong master passwords were rejected without clear feedback. Uppercase S and digit 8 were hard to distinguish.
 - V2 create, unlock and save each reportedly took over a minute. Measure an ordinary save within an unlocked session separately from reopening.
 
-The S3 follow-up build needs a targeted retest with disposable data. Check S8S8 in the editor and on reveal, a short confirmed master in both formats, wrong-password feedback, wake at 35 seconds and lock after 70 seconds with 30/60 second settings. Record the displayed V2 timings in milliseconds. Creation includes the initial write, unlock measures processing after master submission, and save measures serialization through SD close.
+The tester reported that the S3 follow-up passed short master input, S/8 readability, wake at 35 seconds, lock at 70 seconds and V2 create, unlock and save. No numerical timings were supplied, so the earlier latency report remains unverified. Creation includes the initial write, unlock measures processing after master submission, and save measures serialization through SD close.
+
+The three-second unlock error was too brief. For S3b, enter an incorrect dummy master in Original and V2. Wait 10 seconds with Screen off at 30 seconds. Confirm the notice stays visible, then dismiss with OK or Back. Expect the browser with no file opened. If screen-off occurs, the first key should only wake the notice. Vault lock still takes precedence.
 
 Use the checklists above with disposable data. Record the image digest, host OS, connection order and pass or fail for each case. Include a restart and restore from a private test backup, verify the original file after migration, and test stale confirmations after BLE reconnect. Record battery-first USB detection separately. Keep real credentials out of logs. These internal results do not constitute an independent audit.

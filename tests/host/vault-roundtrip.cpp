@@ -59,9 +59,9 @@ struct Keys : IInput {
 int main(int argc, char** argv) {
     struct AuditView : MockView {
         int authErrors = 0;
-        void subMessage(std::string message, int ms) override {
-            if (message == "Wrong password or bad file" && ms >= 2000) ++authErrors;
-            MockView::subMessage(message, ms);
+        void confirmationPrompt(std::string label) override {
+            if (lastTitle == "Incorrect password" && label == "or damaged vault file") ++authErrors;
+            MockView::confirmationPrompt(label);
         }
     } view;
     Keys keys;
@@ -129,7 +129,8 @@ int main(int argc, char** argv) {
         assert(controller.handleVaultCreation() && keys.keys.empty() && session.reset());
         const auto snapshot = card;
         const int before = view.authErrors;
-        keys.keys = "\nwrong\n,,";
+        // Ignore arbitrary input. OK and back each dismiss without selecting another file.
+        keys.keys = choice.empty() ? "\nwrong\nx\n,," : "\nwrong\nx,,,";
         assert(!controller.handleVaultLoading() && view.authErrors == before+1);
         assert(keys.keys.empty() && card == snapshot && !session.reset());
         keys.keys = "\n"+key+"\n"+(choice.empty() ? "" : "/\n");
@@ -156,7 +157,7 @@ int main(int argc, char** argv) {
     }
     state.setPasswordMask("5");
     std::cout << "PASS  visibility consent before open and create, cancellation and master display modes\n";
-    keys.keys = "\nunrelated-dummy\n,,";
+    keys.keys = "\nunrelated-dummy\n\n,,";
     assert(!controller.handleVaultLoading() && keys.keys.empty());
     assert(!session.reset() && entries.getAllEntries().empty() && card==original);
 
@@ -215,7 +216,7 @@ int main(int argc, char** argv) {
         card = current;
         card.at(path).at(offset) ^= 1;
         const auto changed = card;
-        keys.keys = "\n"+master+"\n,,";
+        keys.keys = "\n"+master+"\n"+(offset==0 || offset==8 || offset==100 ? ",," : "\n,,");
         assert(!controller.handleVaultLoading() && keys.keys.empty());
         assert(card==changed && !session.reset() && entries.getAllEntries().empty());
     }
