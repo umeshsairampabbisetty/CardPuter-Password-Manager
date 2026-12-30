@@ -57,7 +57,13 @@ struct Keys : IInput {
 };
 
 int main(int argc, char** argv) {
-    MockView view;
+    struct AuditView : MockView {
+        int authErrors = 0;
+        void subMessage(std::string message, int ms) override {
+            if (message == "Wrong password or bad file" && ms >= 2000) ++authErrors;
+            MockView::subMessage(message, ms);
+        }
+    } view;
     Keys keys;
     InactivityManager idle(view);
     HorizontalSelector horizontal(view,keys,idle);
@@ -113,9 +119,24 @@ int main(int argc, char** argv) {
     const auto original = card;
     keys.keys = "\nAlpha\n";
     assert(!controller.handleVaultCreation() && keys.keys.empty() && card==original);
-    keys.keys = "\nCharlie\nshort\n";
+    keys.keys = "\nCharlie\nshort\nother\n";
     assert(!controller.handleVaultCreation() && keys.keys.empty() && card==original);
     assert(!session.reset());
+    for (const std::string choice : {"", "/"}) {
+        card.clear();
+        const std::string key = "S88";
+        keys.keys = choice+"\nCharlie\n"+key+"\n"+key+"\n";
+        assert(controller.handleVaultCreation() && keys.keys.empty() && session.reset());
+        const auto snapshot = card;
+        const int before = view.authErrors;
+        keys.keys = "\nwrong\n,,";
+        assert(!controller.handleVaultLoading() && view.authErrors == before+1);
+        assert(keys.keys.empty() && card == snapshot && !session.reset());
+        keys.keys = "\n"+key+"\n"+(choice.empty() ? "" : "/\n");
+        assert(controller.handleVaultLoading() && keys.keys.empty() && session.reset());
+    }
+    card = original;
+    std::cout << "PASS  short master confirmation, wrong-password notice and reopen in both formats\n";
     auto& state = GlobalState::getInstance();
     for (const char* mode : {"saved", "all"}) {
         state.setPasswordMask(mode);

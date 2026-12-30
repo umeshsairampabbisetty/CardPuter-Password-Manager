@@ -14,6 +14,15 @@ char CardputerInput::readKey(bool editing) {
 #endif
     M5Cardputer.update();
     auto& keyboard = M5Cardputer.Keyboard;
+    // Keep polling BLE and the inactivity timer while a wake chord is held.
+    if (releasing) {
+        if (!M5Cardputer.BtnA.isPressed() && keyboard.keyList().empty()) {
+            previousKeys = 0;
+            releasing = false;
+        }
+        delay(5);
+        return KEY_NONE;
+    }
     const bool go = M5Cardputer.BtnA.wasPressed();
     uint64_t down = 0;
     char event = KEY_NONE;
@@ -77,6 +86,7 @@ void CardputerInput::waitPress() {
         if (M5Cardputer.BtnA.isPressed() || M5Cardputer.Keyboard.isPressed()) {
             pressed = true;
         } else if (pressed) {
+            releasing = false;
             repeating = KEY_NONE;
             previousKeys = 0;
             return;

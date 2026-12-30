@@ -142,6 +142,15 @@ static std::string checkKeys() {
         reader.set(std::move(keys));
         return input.editKey();
     };
+    assert(edit({fn,left}) == KEY_CARET_LEFT);
+    input.suppressUntilRelease();
+    fakeMillis += 500;
+    assert(edit({fn,left}) == KEY_NONE);
+    assert(edit({fn,{13,2}}) == KEY_NONE);
+    assert(edit({}) == KEY_NONE);
+    assert(edit({{13,2}}) == KEY_OK);
+    assert(edit({}) == KEY_NONE);
+    std::cout << "PASS  held wake chord cannot repeat or confirm before release\n";
     fakeMillis = UINT32_MAX - 240;
     assert(edit({fn}) == KEY_NONE);
     assert(edit({left,fn}) == KEY_CARET_LEFT);

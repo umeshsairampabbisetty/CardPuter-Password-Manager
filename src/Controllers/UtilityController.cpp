@@ -328,5 +328,6 @@ void UtilityController::handleInactivity(bool wasOpen) {
     ledService.clearLed();
 #endif
     display.setBrightness(globalState.getSelectedScreenBrightness());
+    display.subMessage(wasOpen ? "Vault locked" : "Idle timeout: menu", 1200);
     globalState.setVaultIsLocked(false);
 }

@@ -50,15 +50,12 @@ struct CloseOnFailure {
     ~CloseOnFailure() { if (!accepted) lockBoth(); }
 };
 bool newPassword(StringPromptSelector& prompt, IView& display, Password& password) {
-    auto first = prompt.secret("New master", "15+ characters");
+    auto first = prompt.secret("New master", "15+ recommended");
     Clear clearFirst{first};
     if (first.empty()) return false;
-    if (first.size() < 15) {
-        display.subMessage("Minimum 15 chars", 2000);
-        return false;
-    }
     auto second = prompt.secret("Confirm master", "Repeat password");
     Clear clearSecond{second};
+    if (second.empty()) return false;
     if (first != second) {
         display.subMessage("Do not match", 2000);
         return false;
@@ -219,6 +216,7 @@ bool VaultController::handleVaultCreation() {
         return false;
     }
     display.subMessage("Creating... wait", 0);
+    const uint32_t started = millis();
     Writer writer(sdService, path);
     const auto empty = jsonTransformer.emptyJsonStructure();
     if (format == 1) {
@@ -232,7 +230,7 @@ bool VaultController::handleVaultCreation() {
         return finishSave(writer.result);
     }
     guard.accepted = true;
-    finishSave(writer.result);
+    finishSave(writer.result, started, "Created");
     entryService.setContainerName(vaultName);
     globalState.setLoadedVaultPath(path);
     return true;
@@ -243,6 +241,8 @@ bool VaultController::handleVaultSave() {
     const bool legacy = path.size()>6 && path.compare(path.size()-6,6,".vault")==0;
     if (globalState.getVaultIsLocked() || path.empty() ||
         (legacy ? original.key.empty() : !vaultKey.active())) return false;
+    display.subMessage("Saving...", 0);
+    const uint32_t started = millis();
     auto json = jsonTransformer.mergeEntriesAndCategoriesToJson(
         entryService.getAllEntries(), categoryService.getAllCategories());
     Clear clear{json};
@@ -262,17 +262,17 @@ bool VaultController::handleVaultSave() {
     }
     const auto status = vaultKey.save(bytes(current), bytes(json), writer);
     if (!success(status)) return finishSave(writer.result);
-    finishSave(writer.result);
+    finishSave(writer.result, started, "Saved");
     globalState.setLoadedVaultPath(path);
     return true;
 }
 
-bool VaultController::finishSave(vault_storage::Result result) {
+bool VaultController::finishSave(vault_storage::Result result, uint32_t started, const char* operation) {
     sdService.close();
     using vault_storage::Result;
     switch (result) {
         case Result::Saved:
-            display.subMessage("Saved", 600);
+            display.subMessage(operation ? std::string(operation) + " in " + std::to_string(millis() - started) + " ms" : "Saved", 1500);
             return true;
         case Result::SavedWithPrevious:
             display.subMessage("Saved. Check .prev", 3000);
@@ -312,16 +312,18 @@ bool VaultController::loadSdVault() {
         // Current path is a file
         if (sdService.isFile(currentPath)) {
             if (sdService.validateVaultFile(currentPath)) {
-                if (loadDataFromEncryptedFile(currentPath)) {
+                std::string message = "Cannot open vault";
+                if (loadDataFromEncryptedFile(currentPath, message)) {
                     sdService.close();
-                    display.subMessage("Loaded successfully", 2000);
+                    display.subMessage(message, 2000);
                     return true;
                 } else {
                     if (globalState.getVaultIsLocked()) {
                         sdService.close();
                         return false;
                     }
-                    display.subMessage("Cannot open vault", 2000);
+                    display.topBar("Unlock failed", false, false);
+                    display.subMessage(message, 3000);
                 }
             } else {
                 display.subMessage("Invalid File", 2000);
@@ -362,7 +364,8 @@ bool VaultController::loadSdVault() {
     } while (true);
 }
 
-bool VaultController::loadDataFromEncryptedFile(std::string path) {
+bool VaultController::loadDataFromEncryptedFile(std::string path, std::string& message) {
+    constexpr auto authError = "Wrong password or bad file";
     CloseOnFailure guard;
     lockBoth();
     auto raw = sdService.readBinaryFile(path);
@@ -376,6 +379,7 @@ bool VaultController::loadDataFromEncryptedFile(std::string path) {
     Clear clearPass{password};
     if (password.empty() || globalState.getVaultIsLocked()) return false;
     display.subMessage("Unlocking... wait", 0);
+    const uint32_t started = millis();
     std::string json;
     Clear clearJson{json};
     std::vector<Entry> entries;
@@ -385,7 +389,10 @@ bool VaultController::loadDataFromEncryptedFile(std::string path) {
         json = cryptoService.decryptWithPassphrase(source.getEncryptedData(), password, source.getSalt());
         if (json.empty() || json.size() > Session::MaxData ||
             cryptoService.generateChecksum(json, 32) != source.getChecksum() ||
-            !jsonTransformer.parseVault(json, entries, categories)) return false;
+            !jsonTransformer.parseVault(json, entries, categories)) {
+            message = authError;
+            return false;
+        }
         const auto choice = horizontalSelector.select("Legacy: less secure", {"Upgrade","Continue"},
             "Recommended\nKeep original", "Use as is\nNo upgrade", {}, true, true);
         if (choice < 0) return false;
@@ -417,12 +424,17 @@ bool VaultController::loadDataFromEncryptedFile(std::string path) {
         Password key;
         if (!key.set(bytes(password))) return false;
         mbedtls_platform_zeroize(password.data(), password.size());
-        if (vaultKey.unlock(key, bytes(raw)) != Status::Ok) return false;
+        const auto status = vaultKey.unlock(key, bytes(raw));
+        if (status != Status::Ok) {
+            if (status == Status::Authentication) message = authError;
+            return false;
+        }
         Bytes{}.swap(raw);
         const auto content = vaultKey.contents();
         json.assign(reinterpret_cast<const char*>(content.data), content.size);
         if (!jsonTransformer.parseVault(json, entries, categories)) return false;
     }
+    message = legacy ? "Loaded successfully" : "Unlocked in " + std::to_string(millis() - started) + " ms";
     vaultKey.discardPlaintext();
     auto name = sdService.getFileName(target);
     entryService.setEntries(std::move(entries));

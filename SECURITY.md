@@ -24,7 +24,7 @@ V2 is the default for creation and uses `.vaultv2`. Existing RC1 `.vlt2` files k
 
 The firmware seeds Mbed TLS CTR-DRBG before peripheral initialization. A later reseed request fails closed and requires restarting the device. The hardware configuration, key lifetime and final storage implementation still need independent assessment.
 
-After you unlock an original `.vault`, **Continue** keeps using the legacy format, including for edits. **Upgrade** makes a separate V2 copy. Changes do not sync between copies. Use a new master password of 15 to 128 printable ASCII characters. The app verifies the reopened copy against the original JSON. Keep the original private. Its protections are unchanged and 1.1.0 cannot open the copy. Existing destinations are never overwritten during conversion. The maximum serialized payload is 32 KiB. Larger vaults require a separate migration plan.
+After you unlock an original `.vault`, **Continue** keeps using the legacy format, including for edits. **Upgrade** makes a separate V2 copy. Changes do not sync between copies. Choose a long, unique master passphrase. We recommend at least 15 characters. The editor accepts 3 to 128 printable ASCII characters. Short secrets offer less protection if the card is lost. The app verifies the reopened copy against the original JSON. Keep the original private. Its protections are unchanged and 1.1.0 cannot open the copy. Existing destinations are never overwritten during conversion. The maximum serialized payload is 32 KiB. Larger vaults require a separate migration plan.
 
 ## Before real use
 

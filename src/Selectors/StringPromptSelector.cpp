@@ -45,7 +45,7 @@ std::string StringPromptSelector::run(const std::string& title, const std::strin
         idle.update();
         if (idle.getVaultIsLocked()) return {};
         const char key = input.editKey();
-        if (key == KEY_NONE || idle.consumeWake()) continue;
+        if (key == KEY_NONE || idle.consumeWake(input)) continue;
         if (key == KEY_OK && line.text().size() >= minLength) return line.text();
         if (backButton && (key == KEY_ESC_CUSTOM ||
             (isalnumOnly && (key == KEY_ARROW_LEFT || key == KEY_BACKTICK)))) return {};

@@ -2,6 +2,7 @@
 #define INACTIVITY_MANAGER_H
 
 #include "../Views/IView.h"
+#include "../Inputs/IInput.h"
 #include "../Services/EntryService.h"
 #include "../States/GlobalState.h"
 #include <chrono>
@@ -34,8 +35,9 @@ public:
     }
 
     // A wake gesture cannot also confirm, type or edit a field.
-    bool consumeWake() {
+    bool consumeWake(IInput& input) {
         if (!isShutdown) return false;
+        input.suppressUntilRelease();
         reset();
         return true;
     }

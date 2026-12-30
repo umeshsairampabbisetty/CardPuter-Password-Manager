@@ -31,7 +31,7 @@ ActionEnum FieldActionSelector::select(const std::string& label, const std::stri
             static_cast<uint32_t>(millis() - shownAt) >= mode.seconds * 1000u)) hide();
         key = input.handler();
 
-        if (key == KEY_NONE || inactivityManager.consumeWake()) continue;
+        if (key == KEY_NONE || inactivityManager.consumeWake(input)) continue;
         inactivityManager.reset();
 
         if (timed && (key == 'v' || key == 'V')) {

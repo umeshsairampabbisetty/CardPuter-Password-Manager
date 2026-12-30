@@ -93,6 +93,15 @@ python tests/host/ble-sample.py
 python tests/host/test_standalone.py
 ```
 
-### S3 — Pending on the original K132
+### S3 — Original K132, macOS, 31 December 2026
+
+The tester reported passes for all eight 1.3.1 groups (persistence, visibility, lock, USB output safety, Bluetooth, migration, backup recovery and regression), with no skips. No crash result or image digest was supplied. These observations apply to the tested configuration only.
+
+- USB worked when connected with the switch off. Battery-first attachment and powered reconnect failed. The cause is unconfirmed.
+- Waking sometimes changed screens, including during vault creation. Determine whether this happens before the lock deadline. Screen-off alone should keep the prompt. Lock must discard unsaved input.
+- Wrong master passwords were rejected without clear feedback. Uppercase S and digit 8 were hard to distinguish.
+- V2 create, unlock and save each reportedly took over a minute. Measure an ordinary save within an unlocked session separately from reopening.
+
+The S3 follow-up build needs a targeted retest with disposable data. Check S8S8 in the editor and on reveal, a short confirmed master in both formats, wrong-password feedback, wake at 35 seconds and lock after 70 seconds with 30/60 second settings. Record the displayed V2 timings in milliseconds. Creation includes the initial write, unlock measures processing after master submission, and save measures serialization through SD close.
 
 Use the checklists above with disposable data. Record the image digest, host OS, connection order and pass or fail for each case. Include a restart and restore from a private test backup, verify the original file after migration, and test stale confirmations after BLE reconnect. Record battery-first USB detection separately. Keep real credentials out of logs. These internal results do not constitute an independent audit.
