@@ -6,7 +6,7 @@ Manage vaults on microSD and type a selected field over USB or Bluetooth with th
 
 Choose `CardPuter-Password-Manager-1.4.0-K132-app-only.bin` for an existing compatible M5Launcher setup. It has no bootloader or partition table. **Do not use it for a standalone flash.**
 
-[Internal testing](docs/TESTING.md) covered the original K132 and macOS. No independent audit has been completed. Use disposable credentials only. Account passwords are visible during editing.
+For a new vault, choose **V2**, use a long, unique master passphrase and keep a private backup separate from your microSD card. Passwords are visible while you edit them.
 
 ## Bluetooth keyboard
 

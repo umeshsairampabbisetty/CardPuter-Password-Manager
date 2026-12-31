@@ -1,12 +1,14 @@
 # Security and support
 
-1.4.0 is a regular release for learning and testing with disposable data. No version is recommended for real credentials. Older previews do not receive backports.
+CardPuter Password Manager stores vaults on microSD and types the selected field over USB or Bluetooth. For new vaults, use **V2** with a long, unique master passphrase. Keep a private backup separate from the Cardputer.
+
+The maintainer [tested the firmware](docs/TESTING.md) on the original K132 with macOS. There has been no independent security audit. Older previews do not receive backports.
 
 ## Password visibility
 
 **Account passwords are visible during creation and editing**. By default the master password is masked, and pressing **v** shows a saved password for five seconds. The timer applies only to the saved field. **Settings → Pass mask** is device-wide and accessible before opening a vault. Anyone using the device can change it. **Off (saved)** shows saved passwords automatically. **Off (all)** also shows the master password as you type. Look for the **Master visible** warning before typing. Choose a timed mode to restore masking for saved and master passwords. Length, usernames, notes, file names and service names can still be visible. Closing a vault clears application state. Physical erasure of RAM is unverified.
 
-In USB mode, **OK** on the field screen sends the selected text to the active USB host, even while masked. Use a trusted host and a blank local document with dummy data. Keep the device, launcher, card, recovery files and private backups under your control.
+In USB mode, **OK** on the field screen sends the selected text to the active USB host, even while masked. Use a trusted host and check that the intended field has focus before sending. Keep the device, launcher, card, recovery files and private backups under your control.
 
 Tap **OK** to type only. Holding **OK** for at least 700 ms on User or Pass requests an extra Enter on release. Bluetooth asks for confirmation. This can submit a form. Check the focused window first. The firmware cannot verify the text received by the host.
 
@@ -28,11 +30,11 @@ The firmware seeds Mbed TLS CTR-DRBG before peripheral initialization. A later r
 
 After you unlock an original `.vault`, **Continue** keeps using the legacy format, including for edits. **Upgrade** makes a separate V2 copy. Changes do not sync between copies. Choose a long, unique master passphrase. We recommend at least 15 characters. The editor accepts 3 to 128 printable ASCII characters. Short secrets offer less protection if the card is lost. The app verifies the reopened copy against the original JSON. Keep the original private. Its protections are unchanged and 1.1.0 cannot open the copy. Existing destinations are never overwritten during conversion. The maximum serialized payload is 32 KiB. Larger vaults require a separate migration plan.
 
-## Before real use
+## Legacy vaults and backups
 
 Original remains available for 1.1.0 compatibility. Its writer uses AES-ECB and a separate checksum. It does not provide authenticated encryption. See [OWASP storage guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cryptographic_Storage_Cheat_Sheet.html#cipher-modes). Version 1.1.0 keeps the existing format. It performs no automatic conversion.
 
-Before recommending real credentials, review the implementation independently. Test opt-in migration on copies, preserve the original, verify a fresh reopen and prove recovery on the target hardware. A passing round trip establishes functional behavior only.
+Before upgrading, back up the original vault. Reopen the V2 copy with its new master passphrase and check your entries. Changes to the V2 copy do not update the original, so refresh your backup after edits.
 
 ## Reporting a concern
 
