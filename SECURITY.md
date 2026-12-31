@@ -1,6 +1,6 @@
 # Security and support
 
-1.3.1 is a regular release for learning and testing with disposable data. No version is recommended for real credentials. Older previews do not receive backports.
+1.4.0 is a regular release for learning and testing with disposable data. No version is recommended for real credentials. Older previews do not receive backports.
 
 ## Password visibility
 
@@ -8,11 +8,11 @@
 
 In USB mode, **OK** on the field screen sends the selected text to the active USB host, even while masked. Use a trusted host and a blank local document with dummy data. Keep the device, launcher, card, recovery files and private backups under your control.
 
-In the S3c test build, tap **OK** to type only. Holding **OK** for at least 700 ms on User or Pass requests an extra Enter on release. Bluetooth asks for confirmation. This can submit a form. Check the focused window first. The firmware cannot verify the text received by the host.
+Tap **OK** to type only. Holding **OK** for at least 700 ms on User or Pass requests an extra Enter on release. Bluetooth asks for confirmation. This can submit a form. Check the focused window first. The firmware cannot verify the text received by the host.
 
 ## Bluetooth output
 
-Pair only with a trusted host. Verify the active field before confirming each Bluetooth send. The displayed address suffix is a reminder and can change. A masked field still types its full value. The firmware requests authenticated pairing and stores bonds on the device. Locking the vault leaves the Bluetooth link and saved bonds in place. Switch Output to USB to disconnect. Use BLE devices to remove a bond and forget the Cardputer on the host as well. The LED indicates output state only. Independent review of Bluetooth behavior is pending.
+Pair only with a trusted host. Verify the active field before confirming each Bluetooth send. The displayed address suffix is a reminder and can change. A masked field still types its full value. The firmware requests authenticated pairing and stores bonds on the device. Locking the vault leaves the Bluetooth link and saved bonds in place. Switch Output to USB to disconnect. Use BLE devices to remove a bond and forget the Cardputer on the host as well. The LED indicates output state only. Testing was internal. See the [device results and limitations](docs/TESTING.md).
 
 ## Session safeguards
 

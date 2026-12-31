@@ -9,7 +9,7 @@ Use disposable data and a spare microSD. Keep the previous working image and a p
 3. Expect `BbZzCcMm%5@#"?` exactly once, without Enter. Check that cancel, unplugging and reconnecting never type on their own.
 4. Compare connecting with the switch off, connecting after starting on battery and reconnecting while powered. Report the [sample result](../.github/ISSUE_TEMPLATE/usb-test.md) for each separately.
 
-## S3c field gestures and vault choices
+## Check 1.4.0 field gestures and vault choices
 
 - Use a blank local document with dummy data. On both USB and Bluetooth, tap OK on User and Pass. Expect one copy of the value without Enter. Hold OK for at least 700 ms and release. Expect one copy followed by one Enter. Try a masked password too. A held Note or sample test should never append Enter.
 - On Bluetooth, verify the prompt explicitly mentions Enter for the long press. Cancel once and check for no output. Interrupt a long dummy field mid-send. Check for no trailing Enter and no automatic replay after reconnect.
@@ -110,6 +110,6 @@ The tester reported passes for all eight 1.3.1 groups (persistence, visibility, 
 
 The tester reported that the S3 follow-up passed short master input, S/8 readability, wake at 35 seconds, lock at 70 seconds and V2 create, unlock and save. No numerical timings were supplied, so the earlier latency report remains unverified. Creation includes the initial write, unlock measures processing after master submission, and save measures serialization through SD close.
 
-The three-second unlock error was too brief. For S3b, enter an incorrect dummy master in Original and V2. Wait 10 seconds with Screen off at 30 seconds. Confirm the notice stays visible, then dismiss with OK or Back. Expect the browser with no file opened. If screen-off occurs, the first key should only wake the notice. Vault lock still takes precedence.
+The tester confirmed that the S3b notice fixed the three-second error timeout. The tester also reported success with S3c, which added hold-to-Enter and color-coded format choices. These are maintainer reports, with no separate per-transport timing logs. The 1.4.0 release changes the S3c firmware version label only. The release binary has its own digest and has not been separately tested on hardware.
 
 Use the checklists above with disposable data. Record the image digest, host OS, connection order and pass or fail for each case. Include a restart and restore from a private test backup, verify the original file after migration, and test stale confirmations after BLE reconnect. Record battery-first USB detection separately. Keep real credentials out of logs. These internal results do not constitute an independent audit.
