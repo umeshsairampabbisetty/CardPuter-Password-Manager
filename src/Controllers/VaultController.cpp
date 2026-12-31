@@ -184,7 +184,7 @@ bool VaultController::confirmVisibility() {
 bool VaultController::handleVaultCreation() {
     if (!confirmVisibility()) return false;
     const int format = horizontalSelector.select("Create vault", {"V2", "Original"},
-        "~9s unlock\nSafer storage", "Faster unlock\nLess secure", {}, true, true);
+        "Very secure\n9 second unlock", "Less secure\n1 second unlock", {}, true, true);
     if (format < 0) return false;
     lockBoth();
     CloseOnFailure guard;
