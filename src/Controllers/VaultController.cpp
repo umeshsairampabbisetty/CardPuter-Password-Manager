@@ -183,7 +183,7 @@ bool VaultController::confirmVisibility() {
 
 bool VaultController::handleVaultCreation() {
     if (!confirmVisibility()) return false;
-    const int format = horizontalSelector.select("Create vault", {"V2", "Original"},
+    const int format = horizontalSelector.select("Create vault", {"v2", "Original"},
         "Very secure\n9 second unlock", "Less secure\n1 second unlock", {}, true, true);
     if (format < 0) return false;
     lockBoth();
@@ -414,7 +414,7 @@ bool VaultController::loadDataFromEncryptedFile(std::string path, std::string& m
         } else {
             mbedtls_platform_zeroize(password.data(), password.size());
             if (sdService.isFile(target)) {
-                display.subMessage("V2 already exists", 1800);
+                display.subMessage("v2 already exists", 1800);
                 return false;
             }
             Password key, verify;

@@ -13,7 +13,7 @@ Use disposable data and a spare microSD. Keep the previous working image and a p
 
 - Use a blank local document with dummy data. On both USB and Bluetooth, tap OK on User and Pass. Expect one copy of the value without Enter. Hold OK for at least 700 ms and release. Expect one copy followed by one Enter. Try a masked password too. A held Note or sample test should never append Enter.
 - On Bluetooth, verify the prompt explicitly mentions Enter for the long press. Cancel once and check for no output. Interrupt a long dummy field mid-send. Check for no trailing Enter and no automatic replay after reconnect.
-- With the screen off, hold OK to wake and release. Expect no typing. Check that Recommended stays above V2 as you change selection. V2 shows Very secure in green above 9 second unlock in orange. Original shows Less secure in red above 1 second unlock in green. Both times are estimates. The legacy Upgrade and Continue explanations should remain neutral.
+- With the screen off, hold OK to wake and release. Expect no typing. Check that Recommended stays above v2 as you change selection. v2 shows Very secure in green above 9 second unlock in orange. Original shows Less secure in red above 1 second unlock in green. Both times are estimates. The legacy Upgrade and Continue explanations should remain neutral.
 
 ## Check Bluetooth on 1.3.1
 

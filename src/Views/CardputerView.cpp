@@ -139,7 +139,7 @@ void CardputerView::pairedSelection(const std::vector<std::string>& options, uin
                                     const std::string& left, const std::string& right) {
     clearMainView(5);
     // Only the format picker recommends V2. Keep Upgrade / Continue neutral.
-    const bool formats = options[0] == "V2" && options[1] == "Original";
+    const bool formats = options[0] == "v2" && options[1] == "Original";
     const int buttonY = formats ? 44 : 40;
     if (formats) {
         constexpr auto badge = "Recommended";
