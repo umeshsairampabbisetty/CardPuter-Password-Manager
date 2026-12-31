@@ -183,8 +183,8 @@ bool VaultController::confirmVisibility() {
 
 bool VaultController::handleVaultCreation() {
     if (!confirmVisibility()) return false;
-    const int format = horizontalSelector.select("Create vault", {"V2", "Original"},
-        "Very slow unlock\nSafer storage", "Faster unlock\nLess secure", {}, true, true);
+    const int format = horizontalSelector.select("Create vault", {"v2", "Original"},
+        "Very secure\n9 second unlock", "Less secure\n1 second unlock", {}, true, true);
     if (format < 0) return false;
     lockBoth();
     CloseOnFailure guard;
@@ -316,7 +316,7 @@ bool VaultController::loadSdVault() {
                 bool authFailed = false;
                 if (loadDataFromEncryptedFile(currentPath, message, authFailed)) {
                     sdService.close();
-                    display.subMessage(message, 2000);
+                    display.subMessage(message, vaultKey.active() ? 800 : 2000);
                     return true;
                 } else {
                     if (globalState.getVaultIsLocked()) {
@@ -414,7 +414,7 @@ bool VaultController::loadDataFromEncryptedFile(std::string path, std::string& m
         } else {
             mbedtls_platform_zeroize(password.data(), password.size());
             if (sdService.isFile(target)) {
-                display.subMessage("V2 already exists", 1800);
+                display.subMessage("v2 already exists", 1800);
                 return false;
             }
             Password key, verify;

@@ -3,6 +3,12 @@
 #include <mbedtls/pkcs5.h>
 #include <mbedtls/sha256.h>
 
+#if (defined(ARDUINO_ARCH_ESP32) && defined(CONFIG_IDF_TARGET_ESP32S3)) || defined(HOST_ROM_TEST)
+#include <sha/sha_dma.h>
+#include <esp32s3/rom/sha.h>
+#define K132_UNLOCK_ROM
+#endif
+
 namespace vault2 {
 namespace {
 // All offsets in bytes. CPV2 record, layout version 1.
@@ -32,6 +38,73 @@ struct WipeInput {
     Password& password;
     ~WipeInput(){ password.clear(); }
 };
+#ifdef K132_UNLOCK_ROM
+// Original K132, pinned Arduino-ESP32 SDK. Use complete SHA-256
+// messages through Espressif ROM, without raw register or DMA descriptors.
+// The driver shares the accelerator with AES. Release between small batches,
+// including on errors. No display, storage or other crypto calls while held.
+struct UnlockState {
+    alignas(4) Byte inner[96]{}, outer[96]{}, digest[32]{};
+    SHA_CTX context{};
+    unsigned remaining = 0;
+    UnlockState() = default;
+    UnlockState(const UnlockState&) = delete;
+    UnlockState& operator=(const UnlockState&) = delete;
+    ~UnlockState() {
+        if (remaining) esp_sha_release_hardware();
+        mbedtls_platform_zeroize(this,sizeof *this);
+    }
+    bool prepare(View password) {
+        if (password.size > 64) {
+            if (mbedtls_sha256_ret(password.data,password.size,inner,0)) return false;
+        } else {
+            std::memcpy(inner,password.data,password.size);
+        }
+        for (unsigned i=0; i<64; ++i) {
+            outer[i] = inner[i] ^ 0x5c;
+            inner[i] ^= 0x36;
+        }
+        return true;
+    }
+    bool hash(const Byte* data, size_t size, Byte* result) {
+        if (ets_sha_init(&context,SHA2_256) != ETS_OK ||
+            ets_sha_starts(&context,0) != ETS_OK) return false;
+        ets_sha_update(&context,data,size,false);
+        return ets_sha_finish(&context,result) == ETS_OK;
+    }
+    bool hmac(View data) {
+        if (data.size > sizeof digest) return false;
+        if (!remaining) {
+            esp_sha_acquire_hardware();
+            remaining = 128;
+        }
+        std::memcpy(inner+64,data.data,data.size);
+        const bool ok = hash(inner,64+data.size,outer+64) &&
+                        hash(outer,sizeof outer,digest);
+        if (!--remaining) esp_sha_release_hardware();
+        return ok;
+    }
+};
+// RFC 8018 section 5.2. CPV2 always needs exactly one 32-byte block.
+bool deriveV2(Password& password, const Byte* saltBytes, Byte* out) {
+    UnlockState state;
+    const bool ready = state.prepare(password.input());
+    password.clear();
+    if (!ready) return false;
+    Byte first[20]{};
+    std::memcpy(first,saltBytes,16);
+    first[19] = 1;
+    if (!state.hmac({first,sizeof first})) return false;
+    std::memcpy(out,state.digest,sizeof state.digest);
+    for (unsigned i=1; i<Session::Iterations; ++i) {
+        if (!state.hmac({state.digest,sizeof state.digest})) return false;
+        for (size_t j=0; j<sizeof state.digest; ++j) out[j] ^= state.digest[j];
+    }
+    return true;
+}
+
+#endif
+
 class Gcm {
     mbedtls_gcm_context ctx;
 public:
@@ -62,6 +135,9 @@ void Session::lock(){
 }
 
 bool Session::derive(Password& p,const Byte* s,Byte* out){
+#ifdef K132_UNLOCK_ROM
+    return deriveV2(p,s,out);
+#else
     const View in=p.input();
     if(!in.size) return false;
     mbedtls_md_context_t md;
@@ -76,6 +152,7 @@ bool Session::derive(Password& p,const Byte* s,Byte* out){
     mbedtls_md_free(&md);
     p.clear();
     return rc==0;
+#endif
 }
 
 Status Session::create(Password& p,View initial,Sink& sink){

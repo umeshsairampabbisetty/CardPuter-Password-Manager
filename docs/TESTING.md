@@ -9,11 +9,11 @@ Use disposable data and a spare microSD. Keep the previous working image and a p
 3. Expect `BbZzCcMm%5@#"?` exactly once, without Enter. Check that cancel, unplugging and reconnecting never type on their own.
 4. Compare connecting with the switch off, connecting after starting on battery and reconnecting while powered. Report the [sample result](../.github/ISSUE_TEMPLATE/usb-test.md) for each separately.
 
-## Check 1.4.0 field gestures and vault choices
+## Check 1.4.1 field gestures and vault choices
 
 - Use a blank local document with dummy data. On both USB and Bluetooth, tap OK on User and Pass. Expect one copy of the value without Enter. Hold OK for at least 700 ms and release. Expect one copy followed by one Enter. Try a masked password too. A held Note or sample test should never append Enter.
 - On Bluetooth, verify the prompt explicitly mentions Enter for the long press. Cancel once and check for no output. Interrupt a long dummy field mid-send. Check for no trailing Enter and no automatic replay after reconnect.
-- With the screen off, hold OK to wake and release. Expect no typing. Check Create vault shows Very slow unlock in red and Safer storage in green under V2. Original should show Faster unlock in green and Less secure in red. The legacy Upgrade and Continue explanations should remain neutral.
+- With the screen off, hold OK to wake and release. Expect no typing. Check that Recommended stays above v2 as you change selection. v2 shows Very secure in green above 9 second unlock in orange. Original shows Less secure in red above 1 second unlock in green. Both times are estimates. The legacy Upgrade and Continue explanations should remain neutral.
 
 ## Check Bluetooth on 1.3.1
 
@@ -113,3 +113,15 @@ The tester reported that the S3 follow-up passed short master input, S/8 readabi
 The tester confirmed that the S3b notice fixed the three-second error timeout. The tester also reported success with S3c, which added hold-to-Enter and color-coded format choices. These are maintainer reports, with no separate per-transport timing logs. The 1.4.0 release changes the S3c firmware version label only. The release binary has its own digest and has not been separately tested on hardware.
 
 Use the checklists above with disposable data. Record the image digest, host OS, connection order and pass or fail for each case. Include a restart and restore from a private test backup, verify the original file after migration, and test stale confirmations after BLE reconnect. Record battery-first USB detection separately. Keep real credentials out of logs. These internal results do not constitute an independent audit.
+
+### 1.4.1 RC1 on original K132
+
+The U2 trial reported approximately 8.5 seconds for unlock. The RC1 estimate is based on that trial. The startup benchmark is removed. The V2 file format and 600,000 iterations are unchanged.
+
+On host, the 1.4.0 and simulated RC1 writers produced identical synthetic records using the same deterministic test randomness and 3, 63, 64, 65 and 128 byte master inputs. Both readers reopened those records. The simulated ROM path also passed the migration and Node/OpenSSL check. Simulation cannot verify actual chip timings.
+
+On device, time a 1.4.0 V2 unlock, reject a wrong master, create and edit a test vault, restart and reopen it, then upgrade a copy of an Original vault. Check both files afterwards. Record migration separately because it also reopens the new file.
+
+### 1.4.1 release
+
+The maintainer reported success with RC1 on the original K132. RC2 changed the vault picker and version label. The final source differs from RC2 in the lowercase v2 label and notice, the firmware version string and documentation. The final binary has no separate device timing measurement.

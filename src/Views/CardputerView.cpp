@@ -79,7 +79,7 @@ void CardputerView::welcome(uint8_t defaultBrightness) {
 #ifdef CARDPUTER_USB_PROBE
     Display->print("USB probe");
 #elif defined(K132_BLE_PREVIEW)
-    Display->print("Firmware 1.4.0");
+    Display->print("Firmware 1.4.1");
 #else
     Display->print("1.2.0");
 #endif
@@ -138,14 +138,25 @@ void CardputerView::topBar(const std::string& title, bool submenu, bool searchBa
 void CardputerView::pairedSelection(const std::vector<std::string>& options, uint16_t index,
                                     const std::string& left, const std::string& right) {
     clearMainView(5);
+    // Only the format picker recommends V2. Keep Upgrade / Continue neutral.
+    const bool formats = options[0] == "v2" && options[1] == "Original";
+    const int buttonY = formats ? 44 : 40;
+    if (formats) {
+        constexpr auto badge = "Recommended";
+        Display->setTextSize(TEXT_SMALL);
+        Display->fillRoundRect(20, 27, 84, 14, 4, TFT_GREEN);
+        Display->setTextColor(BACKGROUND_COLOR);
+        Display->setCursor(62 - Display->textWidth(badge)/2, 34);
+        Display->print(badge);
+    }
     for (int i=0; i<2; ++i) {
         const int x = 6 + 116*i;
         const bool chosen = index == i;
-        Display->fillRoundRect(x, 40, 112, 32, 5, chosen ? PRIMARY_COLOR : RECT_COLOR_DARK);
-        Display->drawRoundRect(x, 40, 112, 32, 5, PRIMARY_COLOR);
+        Display->fillRoundRect(x, buttonY, 112, 32, 5, chosen ? PRIMARY_COLOR : RECT_COLOR_DARK);
+        Display->drawRoundRect(x, buttonY, 112, 32, 5, PRIMARY_COLOR);
         Display->setTextSize(TEXT_WIDE);
         Display->setTextColor(chosen ? BACKGROUND_COLOR : TEXT_COLOR);
-        Display->setCursor(x + (112 - Display->textWidth(options[i].c_str()))/2, 56);
+        Display->setCursor(x + (112 - Display->textWidth(options[i].c_str()))/2, buttonY + 16);
         Display->print(options[i].c_str());
         Display->setTextSize(TEXT_SMALL);
         Display->setTextColor(TEXT_COLOR);
@@ -153,12 +164,10 @@ void CardputerView::pairedSelection(const std::vector<std::string>& options, uin
         const auto split = label.find('\n');
         const auto top = label.substr(0, split);
         const auto bottom = split == std::string::npos ? "" : label.substr(split+1);
-        // Keep Upgrade / Continue and other paired prompts neutral.
-        const bool formats = options[0] == "V2" && options[1] == "Original";
-        if (formats) Display->setTextColor(i ? TFT_GREEN : TFT_RED);
+        if (formats) Display->setTextColor(i ? TFT_RED : TFT_GREEN);
         Display->setCursor(x + (112 - Display->textWidth(top.c_str()))/2, 85);
         Display->print(top.c_str());
-        if (formats) Display->setTextColor(i ? TFT_RED : TFT_GREEN);
+        if (formats) Display->setTextColor(i ? TFT_GREEN : PRIMARY_COLOR);
         Display->setCursor(x + (112 - Display->textWidth(bottom.c_str()))/2, 99);
         Display->print(bottom.c_str());
     }
