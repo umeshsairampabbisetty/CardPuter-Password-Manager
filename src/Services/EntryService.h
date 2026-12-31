@@ -4,7 +4,6 @@
 #include <string>
 #include <vector>
 #include <ctime>
-#include <random>
 #include <Repositories/EntryRepository.h>
 #include <Models/Entry.h>
 #include <Models/Field.h>
@@ -26,8 +25,6 @@ public:
     void setEntries(std::vector<Entry> ents);
     void setContainerName(std::string& name);
     std::string getVaultName();
-    Entry getEmptyEntry();
-    std::vector<Entry> getEmptyEntries(size_t count);
     bool updateField(size_t row, Entry& entry, const Field& field);
 };
 

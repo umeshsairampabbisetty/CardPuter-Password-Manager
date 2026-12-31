@@ -10,7 +10,6 @@
 #include "../src/Services/SdService.h"
 #include "../src/Transformers/JsonTransformer.h"
 #include "../src/States/GlobalState.h"
-#include "../src/Transformers/ModelTransformer.h"
 #include "../src/Repositories/EntryRepository.h"
 #include "../src/Repositories/CategoryRepository.h"
 #include "../src/Selectors/StringPromptSelector.h"
@@ -34,7 +33,6 @@ void test_actionNoVault() {
     CategoryService categoryService(categoryRepository);
     CryptoService cryptoService;
     JsonTransformer jsonTransformer;
-    ModelTransformer modelTransformer;
     InactivityManager inactivityManager(mockDisplay);
 
     StringPromptSelector stringPromptSelector(mockDisplay, mockInput);
@@ -45,7 +43,7 @@ void test_actionNoVault() {
     VaultController controller(mockDisplay, mockInput, horizontalSelector, verticalSelector,
                                confirmationSelector, stringPromptSelector, sdService,
                                nvsService, categoryService, entryService, cryptoService,
-                               jsonTransformer, modelTransformer);
+                               jsonTransformer);
 
     // Simuler "Create Vault" press
     mockInput.enqueueKey(KEY_OK);
@@ -66,7 +64,6 @@ void test_actionVaultSelected() {
     CategoryService categoryService(categoryRepository);
     CryptoService cryptoService;
     JsonTransformer jsonTransformer;
-    ModelTransformer modelTransformer;
     InactivityManager inactivityManager(mockDisplay);
 
     StringPromptSelector stringPromptSelector(mockDisplay, mockInput);
@@ -77,7 +74,7 @@ void test_actionVaultSelected() {
     VaultController controller(mockDisplay, mockInput, horizontalSelector, verticalSelector,
                                confirmationSelector, stringPromptSelector, sdService,
                                nvsService, categoryService, entryService, cryptoService,
-                               jsonTransformer, modelTransformer);
+                               jsonTransformer);
 
     // Simuler "Create Entry" press
     mockInput.enqueueKey(KEY_OK);
@@ -98,7 +95,6 @@ void test_handleVaultCreation() {
     CategoryService categoryService(categoryRepository);
     CryptoService cryptoService;
     JsonTransformer jsonTransformer;
-    ModelTransformer modelTransformer;
     InactivityManager inactivityManager(mockDisplay);
     GlobalState& globalState = GlobalState::getInstance();
 
@@ -110,7 +106,7 @@ void test_handleVaultCreation() {
     VaultController controller(mockDisplay, mockInput, horizontalSelector, verticalSelector,
                                confirmationSelector, stringPromptSelector, sdService,
                                nvsService, categoryService, entryService, cryptoService,
-                               jsonTransformer, modelTransformer);
+                               jsonTransformer);
 
     // Vault Name
     mockInput.enqueueKey(KEY_OK); // V2
@@ -149,7 +145,6 @@ void test_handleVaultLoading() {
     CategoryService categoryService(categoryRepository);
     CryptoService cryptoService;
     JsonTransformer jsonTransformer;
-    ModelTransformer modelTransformer;
     InactivityManager inactivityManager(mockDisplay);
 
     StringPromptSelector stringPromptSelector(mockDisplay, mockInput);
@@ -160,7 +155,7 @@ void test_handleVaultLoading() {
     VaultController controller(mockDisplay, mockInput, horizontalSelector, verticalSelector,
                                confirmationSelector, stringPromptSelector, sdService,
                                nvsService, categoryService, entryService, cryptoService,
-                               jsonTransformer, modelTransformer);
+                               jsonTransformer);
 
 
     // File name in search box
@@ -194,7 +189,6 @@ void test_handleVaultSave() {
     CategoryService categoryService(categoryRepository);
     CryptoService cryptoService;
     JsonTransformer jsonTransformer;
-    ModelTransformer modelTransformer;
     InactivityManager inactivityManager(mockDisplay);
     GlobalState& globalState = GlobalState::getInstance();
 
@@ -206,7 +200,7 @@ void test_handleVaultSave() {
     VaultController controller(mockDisplay, mockInput, horizontalSelector, verticalSelector,
                                confirmationSelector, stringPromptSelector, sdService,
                                nvsService, categoryService, entryService, cryptoService,
-                               jsonTransformer, modelTransformer);
+                               jsonTransformer);
 
     std::vector<Entry> entries = {Entry("Service1", "User1", "Pass1", "Note")};
     std::vector<Category> cats = {Category()};
@@ -230,7 +224,6 @@ void test_handleVaultSave_maxEntries() {
     CategoryService categoryService(categoryRepository);
     CryptoService cryptoService;
     JsonTransformer jsonTransformer;
-    ModelTransformer modelTransformer;
     InactivityManager inactivityManager(mockDisplay);
     GlobalState& globalState = GlobalState::getInstance();
 
@@ -242,7 +235,7 @@ void test_handleVaultSave_maxEntries() {
     VaultController controller(mockDisplay, mockInput, horizontalSelector, verticalSelector,
                                confirmationSelector, stringPromptSelector, sdService,
                                nvsService, categoryService, entryService, cryptoService,
-                               jsonTransformer, modelTransformer);
+                               jsonTransformer);
 
     // Max entries limit
     auto entryLimit = globalState.getMaxSavedPasswordCount();

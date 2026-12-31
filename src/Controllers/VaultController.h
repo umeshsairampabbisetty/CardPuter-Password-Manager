@@ -14,7 +14,6 @@
 #include "Services/CryptoService.h"
 #include "Enums/ActionEnum.h"
 #include "Transformers/JsonTransformer.h"
-#include "Transformers/ModelTransformer.h"
 #include "States/GlobalState.h"
 #include "Models/VaultFile.h"
 
@@ -31,8 +30,7 @@ public:
                     CategoryService& categoryService, 
                     EntryService& entryService,
                     CryptoService& cryptoService,
-                    JsonTransformer& jsonTransformer,
-                    ModelTransformer& modelTransformer);
+                    JsonTransformer& jsonTransformer);
 
     ActionEnum actionNoVault();
     ActionEnum actionVaultSelected();
@@ -58,7 +56,6 @@ private:
     EntryService& entryService;
     CryptoService& cryptoService;
     JsonTransformer& jsonTransformer;
-    ModelTransformer& modelTransformer;
 
     GlobalState& globalState = GlobalState::getInstance();
 };

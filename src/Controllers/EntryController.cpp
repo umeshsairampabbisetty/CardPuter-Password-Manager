@@ -12,36 +12,22 @@ std::vector<std::string> newestLabels(const std::vector<Entry>& entries) {
 }
 
 EntryController::EntryController(IView& display,
-                                 IInput& input,
-                                 HorizontalSelector& horizontalSelector,
                                  VerticalSelector& verticalSelector,
                                  FieldActionSelector& fieldActionSelector,
                                  ConfirmationSelector& confirmationSelector,
                                  StringPromptSelector& stringPromptSelector,
                                  EntryService& entryService,
-                                 CryptoService& cryptoService,
-                                 UsbService& usbService,
-                                 LedService& ledService,
-                                 NvsService& nvsService,
-                                 ModelTransformer& modelTransformer)
+                                 CryptoService& cryptoService)
     : display(display),
-      input(input),
-      horizontalSelector(horizontalSelector),
       verticalSelector(verticalSelector),
       fieldActionSelector(fieldActionSelector),
       confirmationSelector(confirmationSelector),
       stringPromptSelector(stringPromptSelector),
       entryService(entryService),
-      cryptoService(cryptoService),
-      usbService(usbService),
-      ledService(ledService),
-      nvsService(nvsService),
-      modelTransformer(modelTransformer) {}
+      cryptoService(cryptoService) {}
 
 ActionEnum EntryController::actionFieldSelected(const Field& field) {
-    auto action = fieldActionSelector.select(field.getLabel(), field.getValue());
-
-    return action;
+    return fieldActionSelector.select(field.getLabel(), field.getValue());
 }
 
 Entry EntryController::handleEntrySelection(size_t& row) {
@@ -51,7 +37,7 @@ Entry EntryController::handleEntrySelection(size_t& row) {
 
     row = std::string::npos;
     if (selectedIndex < 0 || static_cast<size_t>(selectedIndex) >= entries.size()) {
-        return entryService.getEmptyEntry();
+        return {};
     }
     row = entries.size() - 1 - selectedIndex;
     return entries[row];
@@ -151,11 +137,10 @@ bool EntryController::handleEntryUpdate(size_t row, Entry& entry, Field& field) 
 bool EntryController::handleEntryDeletion() {
     bool entryUpdated = false;
 
-    while (true) {
-        const auto& entries = entryService.getAllEntries();
-        if (entries.empty()) break;
-        const auto labels = newestLabels(entries);
-        std::vector<std::string> delLabels(labels.size(), "Del");
+    // Keep the newest-first menu in sync without rebuilding every label.
+    auto labels = newestLabels(entryService.getAllEntries());
+    std::vector<std::string> delLabels(labels.size(), "Del");
+    while (!labels.empty()) {
         auto selectedIndex = verticalSelector.select("Select to remove", labels, true, true, delLabels);
         if (selectedIndex == -1) {break;}
         delay(200); // debounce in case of double input
@@ -163,7 +148,9 @@ bool EntryController::handleEntryDeletion() {
         if (globalState.getVaultIsLocked()) break;
         // The display is newest-first. Delete only the confirmed row, even
         // when multiple records share both the service and username.
-        if (confirmation && entryService.deleteEntryAt(entries.size() - 1 - selectedIndex)) {
+        if (confirmation && entryService.deleteEntryAt(labels.size() - 1 - selectedIndex)) {
+            labels.erase(labels.begin() + selectedIndex);
+            delLabels.pop_back();
             entryUpdated = true;
         }
     }

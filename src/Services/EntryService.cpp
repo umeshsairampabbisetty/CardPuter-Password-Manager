@@ -39,21 +39,6 @@ void EntryService::setContainerName(std::string& name) {
     repository.setContainerName(name);
 }
 
-Entry EntryService::getEmptyEntry() {
-    return Entry();
-}
-
-std::vector<Entry> EntryService::getEmptyEntries(size_t count) {
-    std::vector<Entry> entries;
-    entries.reserve(count);
-
-    for (size_t i = 0; i < count; ++i) {
-        entries.push_back(Entry());
-    }
-
-    return entries;
-}
-
 bool EntryService::updateField(size_t row, Entry& entry, const Field& field) {
     const std::string& fieldName = field.getLabel();
     const std::string& newValue = field.getValue();

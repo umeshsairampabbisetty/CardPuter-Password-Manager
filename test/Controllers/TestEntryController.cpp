@@ -6,10 +6,8 @@
 #include "../src/Services/EntryService.h"
 #include "../src/Services/CryptoService.h"
 #include "../src/Repositories/EntryRepository.h"
-#include "../src/Transformers/ModelTransformer.h"
 #include "../src/Selectors/StringPromptSelector.h"
 #include "../src/Selectors/VerticalSelector.h"
-#include "../src/Selectors/HorizontalSelector.h"
 #include "../src/Selectors/FieldActionSelector.h"
 #include "../src/Selectors/ConfirmationSelector.h"
 #include "../src/Managers/InactivityManager.h"
@@ -22,21 +20,16 @@ void test_handleEntryCreation() {
     MockInput mockInput;
     EntryRepository entryRepository;
     EntryService entryService(entryRepository);
-    UsbService usbService;
-    LedService ledService;
-    NvsService nvsService;
-    ModelTransformer modelTransformer;
     InactivityManager inactivityManager(mockDisplay);
     CryptoService cryptoService;
     StringPromptSelector stringPromptSelector(mockDisplay, mockInput);
     VerticalSelector verticalSelector(mockDisplay, mockInput, inactivityManager);
-    HorizontalSelector horizontalSelector(mockDisplay, mockInput, inactivityManager);
     FieldActionSelector fieldActionSelector(mockDisplay, mockInput, inactivityManager);
     ConfirmationSelector confirmationSelector(mockDisplay, mockInput);
 
-    EntryController controller(mockDisplay, mockInput, horizontalSelector, verticalSelector,
+    EntryController controller(mockDisplay, verticalSelector,
                                fieldActionSelector, confirmationSelector, stringPromptSelector,
-                               entryService, cryptoService, usbService, ledService, nvsService, modelTransformer);
+                               entryService, cryptoService);
 
     // User input mock
     mockInput.enqueueKey('G');
@@ -80,21 +73,16 @@ void test_handleEntryUpdate() {
     EntryRepository entryRepository;
     EntryService entryService(entryRepository);
     CryptoService cryptoService;
-    UsbService usbService;
-    LedService ledService;
-    NvsService nvsService;
-    ModelTransformer modelTransformer;
     InactivityManager inactivityManager(mockDisplay);
 
     StringPromptSelector stringPromptSelector(mockDisplay, mockInput);
     VerticalSelector verticalSelector(mockDisplay, mockInput, inactivityManager);
-    HorizontalSelector horizontalSelector(mockDisplay, mockInput, inactivityManager);
     FieldActionSelector fieldActionSelector(mockDisplay, mockInput, inactivityManager);
     ConfirmationSelector confirmationSelector(mockDisplay, mockInput);
 
-    EntryController controller(mockDisplay, mockInput, horizontalSelector, verticalSelector,
+    EntryController controller(mockDisplay, verticalSelector,
                                fieldActionSelector, confirmationSelector, stringPromptSelector,
-                               entryService, cryptoService, usbService, ledService, nvsService, modelTransformer);
+                               entryService, cryptoService);
 
     // Add Entry
     Entry entry("Gmail", "john", "pass", "note");
@@ -118,21 +106,16 @@ void test_handleEntryDeletion() {
     EntryRepository entryRepository;
     EntryService entryService(entryRepository);
     CryptoService cryptoService;
-    UsbService usbService;
-    LedService ledService;
-    NvsService nvsService;
-    ModelTransformer modelTransformer;
     InactivityManager inactivityManager(mockDisplay);
 
     StringPromptSelector stringPromptSelector(mockDisplay, mockInput);
     VerticalSelector verticalSelector(mockDisplay, mockInput, inactivityManager);
-    HorizontalSelector horizontalSelector(mockDisplay, mockInput, inactivityManager);
     FieldActionSelector fieldActionSelector(mockDisplay, mockInput, inactivityManager);
     ConfirmationSelector confirmationSelector(mockDisplay, mockInput);
 
-    EntryController controller(mockDisplay, mockInput, horizontalSelector, verticalSelector,
+    EntryController controller(mockDisplay, verticalSelector,
                                fieldActionSelector, confirmationSelector, stringPromptSelector,
-                               entryService, cryptoService, usbService, ledService, nvsService, modelTransformer);
+                               entryService, cryptoService);
 
     // Add 2 entries
     entryService.addEntry(Entry("Gmail", "john", "pass", "note"));
@@ -157,22 +140,17 @@ void test_maxSavedPasswords() {
     EntryRepository entryRepository;
     EntryService entryService(entryRepository);
     CryptoService cryptoService;
-    UsbService usbService;
-    LedService ledService;
-    NvsService nvsService;
-    ModelTransformer modelTransformer;
     InactivityManager inactivityManager(mockDisplay);
     GlobalState& globalState = GlobalState::getInstance();
 
     StringPromptSelector stringPromptSelector(mockDisplay, mockInput);
     VerticalSelector verticalSelector(mockDisplay, mockInput, inactivityManager);
-    HorizontalSelector horizontalSelector(mockDisplay, mockInput, inactivityManager);
     FieldActionSelector fieldActionSelector(mockDisplay, mockInput, inactivityManager);
     ConfirmationSelector confirmationSelector(mockDisplay, mockInput);
 
-    EntryController controller(mockDisplay, mockInput, horizontalSelector, verticalSelector,
+    EntryController controller(mockDisplay, verticalSelector,
                                fieldActionSelector, confirmationSelector, stringPromptSelector,
-                               entryService, cryptoService, usbService, ledService, nvsService, modelTransformer);
+                               entryService, cryptoService);
 
     // Récupérer la limite max
     auto entryLimit = globalState.getMaxSavedPasswordCount();

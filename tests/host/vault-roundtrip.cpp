@@ -116,9 +116,8 @@ int main(int argc, char** argv) {
     assert(CryptoService::startRandom());
     checkV2Unlock();
     JsonTransformer json;
-    ModelTransformer models;
     VaultController controller(view,keys,horizontal,vertical,confirm,prompt,sd,nvs,
-                               groups,entries,crypto,json,models);
+                               groups,entries,crypto,json);
     VaultSession session(entries,groups);
     const Bytes fixtureSalt(16, 1);
     assert(crypto.generateChecksum("dummy", 33).empty());

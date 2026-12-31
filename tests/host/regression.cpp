@@ -51,7 +51,6 @@ void TCA8418KeyboardReader::update() {}
 struct Scan : KeyboardReader {
     void set(std::vector<Point2D_t> keys) { _key_list = keys; }
 };
-SdService::SdService() = default;
 void LedService::showLed() {}
 void LedService::clearLed() {}
 
@@ -467,13 +466,11 @@ static void checkUi(UsbService& usb, const std::string& typed) {
     view.displayedValues.clear();
     fakeMillis=0;
     std::cout << "PASS  OK hold threshold, cancel, replug, timer wrap and note exclusion\n";
-    FieldEditorSelector fields(view,input);
     ConfirmationSelector confirm(view,input);
     NvsService nvs;
     LedService leds;
-    SdService sd;
     TimeTransformer time;
-    UtilityController utility(view,input,horizontal,vertical,fields,prompt,confirm,usb,leds,nvs,sd,time);
+    UtilityController utility(view,input,horizontal,vertical,prompt,confirm,usb,leds,nvs,time);
     auto& state = GlobalState::getInstance();
 
     const char L = KEY_CARET_LEFT, R = KEY_CARET_RIGHT;
@@ -502,9 +499,8 @@ static void checkUi(UsbService& usb, const std::string& typed) {
     EntryRepository duplicateRepo;
     EntryService duplicateService(duplicateRepo);
     CryptoService unused;
-    ModelTransformer models;
-    EntryController controller(view,input,horizontal,vertical,actions,confirm,prompt,
-        duplicateService,unused,usb,leds,nvs,models);
+    EntryController controller(view,vertical,actions,confirm,prompt,
+        duplicateService,unused);
     // Exercise a full list, a partial final page and duplicate display labels.
     {
         std::vector<Entry> batch;
@@ -523,6 +519,12 @@ static void checkUi(UsbService& usb, const std::string& typed) {
         const auto& remaining=duplicateService.getAllEntries();
         assert(remaining.size()==99 && remaining[49].getUsername()=="49" &&
                remaining[50].getUsername()=="51");
+        // Cancel once, then delete two different filtered rows in one visit.
+        input.input="test\n,test\n\ntest.\n\n,";
+        assert(controller.handleEntryDeletion());
+        assert(remaining.size()==97);
+        for (const auto& item : remaining)
+            assert(item.getUsername()!="90" && item.getUsername()!="70");
         duplicateService.setEntries({});
         assert(duplicateService.getAllEntries().capacity()==0);
         input.input="az";

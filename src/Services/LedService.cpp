@@ -11,10 +11,5 @@ void LedService::setRgb(uint32_t rgb) {
     FastLED.show();
 }
 
-void LedService::blink() {
-    showLed();
-    delay(30);
-    clearLed();
-}
 void LedService::showLed() { setRgb(0xff4500); }
 void LedService::clearLed() { setRgb(0); }

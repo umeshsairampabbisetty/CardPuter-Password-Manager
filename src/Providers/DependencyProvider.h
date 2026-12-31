@@ -11,11 +11,9 @@
 #include "Services/UsbService.h"
 #include "Services/LedService.h"
 #include "Transformers/JsonTransformer.h"
-#include "Transformers/ModelTransformer.h"
 #include "Transformers/TimeTransformer.h"
 #include "Selectors/VerticalSelector.h"
 #include "Selectors/HorizontalSelector.h"
-#include "Selectors/FieldEditorSelector.h"
 #include "Selectors/StringPromptSelector.h"
 #include "Selectors/ConfirmationSelector.h"
 #include "Selectors/FieldActionSelector.h"
@@ -35,39 +33,15 @@ public:
     IView& getView();
     IInput& getInput();
 
-    // Repositories
-    EntryRepository& getEntryRepository();
-    CategoryRepository& getCategoryRepository();
-
     // Services
-    CryptoService& getCryptoService();
     EntryService& getEntryService();
     CategoryService& getCategoryService();
-    SdService& getSdService();
-    NvsService& getNvsService();
     UsbService& getUsbService();
-    LedService& getLedService();
-
-    // Transformers
-    JsonTransformer& getJsonTransformer();
-    ModelTransformer& getModelTransformer();
-    TimeTransformer& getTimeTransformer();
-
-    // Selectors
-    VerticalSelector& getVerticalSelector();
-    HorizontalSelector& getHorizontalSelector();
-    FieldEditorSelector& getFieldEditorSelector();
-    FieldActionSelector& getFieldActionSelector();
-    StringPromptSelector& getStringPromptSelector();
-    ConfirmationSelector& getConfirmationSelector();
 
     // Controllers
     VaultController& getVaultController();
     EntryController& getEntryController();
     UtilityController& getUtilityController();
-
-    // Managers
-    InactivityManager& getInactivityManager();
 
 private:
     IView& view;
@@ -88,13 +62,12 @@ private:
 
     // Transformers
     JsonTransformer jsonTransformer;
-    ModelTransformer modelTransformer;
     TimeTransformer timeTransformer;
 
-    // Selectors
+    // Construct the manager before the selectors that reference it.
+    InactivityManager inactivityManager;
     VerticalSelector verticalSelector;
     HorizontalSelector horizontalSelector;
-    FieldEditorSelector fieldEditorSelector;
     FieldActionSelector fieldActionSelector;
     StringPromptSelector stringPromptSelector;
     ConfirmationSelector confirmationSelector;
@@ -104,8 +77,6 @@ private:
     EntryController entryController;
     UtilityController utilityController;
 
-    // Managers
-    InactivityManager inactivityManager;
 
 };
 
