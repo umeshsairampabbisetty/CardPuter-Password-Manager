@@ -26,6 +26,11 @@ void setup() {
 
     DependencyProvider provider(display, input);
     provider.setup();
+    if (!provider.getVaultController().testUnlock()) {
+        while (true) delay(1000);
+    }
+    input.waitPress();
+    display.initialize();
 
     ActionDispatcher dispatcher(provider);
     dispatcher.setup();

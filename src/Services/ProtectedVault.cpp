@@ -3,6 +3,12 @@
 #include <mbedtls/pkcs5.h>
 #include <mbedtls/sha256.h>
 
+#if defined(ARDUINO_ARCH_ESP32) && defined(CONFIG_IDF_TARGET_ESP32S3) || defined(HOST_ROM_TEST)
+#include <sha/sha_dma.h>
+#include <esp32s3/rom/sha.h>
+#define K132_UNLOCK_ROM
+#endif
+
 namespace vault2 {
 namespace {
 // All offsets in bytes. CPV2 record, layout version 1.
@@ -32,6 +38,9 @@ struct WipeInput {
     Password& password;
     ~WipeInput(){ password.clear(); }
 };
+#ifdef K132_UNLOCK_ROM
+#include "K132UnlockSha.h"
+#else
 // V2 unlock only. RFC 2104 section 4 permits reusing the two keyed
 // SHA-256 prefixes within one PBKDF2 operation. Treat them like keys.
 struct UnlockState {
@@ -73,6 +82,8 @@ struct UnlockState {
                !mbedtls_sha256_finish_ret(&work,digest);
     }
 };
+
+#endif
 
 // RFC 8018 section 5.2. CPV2 always needs exactly one 32-byte block.
 // Creation keeps the SDK PBKDF2 implementation as the independent writer.
