@@ -124,4 +124,4 @@ On device, time a 1.4.0 V2 unlock, reject a wrong master, create and edit a test
 
 ### 1.4.1 release
 
-The maintainer reported success with RC1 on the original K132. RC2 changed the vault picker and version label. The final source differs from RC2 only in the firmware version string and documentation. The final binary has no separate device timing measurement.
+The maintainer reported success with RC1 on the original K132. RC2 changed the vault picker and version label. The final source differs from RC2 in the lowercase v2 label and notice, the firmware version string and documentation. The final binary has no separate device timing measurement.

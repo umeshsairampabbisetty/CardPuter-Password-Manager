@@ -27,7 +27,7 @@ In USB mode, **OK** types the selected value into the active window, even when m
 
 ## Vault formats
 
-Open SD Vault goes directly to the browser. Choose **v2** (recommended, `.vaultv2`) or **Original** (faster, less secure, `.vault`). After unlocking an original vault, choose **Upgrade** to make a separate V2 copy or **Continue** to edit the original. RC1 `.vlt2` files still open. See [migration limits](SECURITY.md#120-storage) and [device checks](docs/TESTING.md) before testing.
+Open SD Vault goes directly to the browser. Choose **v2** (recommended, `.vaultv2`) or **Original** (faster, less secure, `.vault`). After unlocking an original vault, choose **Upgrade** to make a separate v2 copy or **Continue** to edit the original. RC1 `.vlt2` files still open. See [migration limits](SECURITY.md#120-storage) and [device checks](docs/TESTING.md) before testing.
 
 ## Build from source
 
