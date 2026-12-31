@@ -1,5 +1,4 @@
 #include "VaultController.h"
-#include <Diagnostics/U2Fixture.h>
 #include <utility>
 #include <Services/ProtectedVault.h>
 #include <mbedtls/sha256.h>
@@ -134,17 +133,6 @@ VaultController::VaultController(IView& display,
     globalState.onVaultLock(lockBoth);
 }
 
-bool VaultController::testUnlock() {
-    display.topBar("U2 / K132",false,false);
-    display.subMessage("Testing V2 unlock...",0);
-    const uint32_t start = millis();
-    const bool ok = checkUnlockFixture(vaultKey);
-    const uint32_t elapsed = millis() - start;
-    display.topBar(ok ? "U2 PASS - Press a key" : "U2 STOP - Restart",false,false);
-    display.subMessage("V2 " + std::to_string(elapsed) + " ms",0);
-    return ok;
-}
-
 ActionEnum VaultController::actionNoVault() {
     std::vector<ActionEnum> availableActions = {ActionEnum::OpenVault, ActionEnum::CreateVault, ActionEnum::UpdateSettings};
     auto actionIcons = {IconEnum::LoadVault, IconEnum::CreateVault, IconEnum::Settings};
@@ -196,7 +184,7 @@ bool VaultController::confirmVisibility() {
 bool VaultController::handleVaultCreation() {
     if (!confirmVisibility()) return false;
     const int format = horizontalSelector.select("Create vault", {"V2", "Original"},
-        "Very slow unlock\nSafer storage", "Faster unlock\nLess secure", {}, true, true);
+        "~9s unlock\nSafer storage", "Faster unlock\nLess secure", {}, true, true);
     if (format < 0) return false;
     lockBoth();
     CloseOnFailure guard;

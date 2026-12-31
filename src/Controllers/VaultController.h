@@ -34,7 +34,6 @@ public:
                     JsonTransformer& jsonTransformer,
                     ModelTransformer& modelTransformer);
 
-    bool testUnlock();
     ActionEnum actionNoVault();
     ActionEnum actionVaultSelected();
     bool handleVaultCreation();

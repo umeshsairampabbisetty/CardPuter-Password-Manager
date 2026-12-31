@@ -2,6 +2,7 @@
 // vault controller, serializer and CryptoService, using host Mbed TLS.
 #include <cassert>
 #include "LegacyFixture.h"
+#include "V2Fixture.h"
 #include <iostream>
 #include <fstream>
 #include <map>
@@ -57,7 +58,7 @@ struct Keys : IInput {
     void waitPress() override { std::abort(); }
 };
 
-// The SDK writer and the V2 unlock path must agree at the HMAC key
+// The V2 writer and reader must agree at the HMAC key
 // boundary. Verify the plaintext and password lifetime, not just status.
 static void checkV2Unlock() {
     using namespace vault2;
@@ -71,6 +72,7 @@ static void checkV2Unlock() {
         }
     } sink;
     Session session(CryptoService::randomBytes);
+    assert(checkUnlockFixture(session));
     Password password;
     const Bytes body(16384, 0x53);
     for (size_t n : {3,63,64,65,128}) {
@@ -86,7 +88,7 @@ static void checkV2Unlock() {
         session.lock();
         assert(!session.active() && session.contents().size==0);
     }
-    std::cout << "PASS  SDK-created V2 vaults reopen with 3, 63, 64, 65 and 128 byte masters\n";
+    std::cout << "PASS  Independent V2 fixture and round trips with 3, 63, 64, 65 and 128 byte masters\n";
 }
 
 int main(int argc, char** argv) {

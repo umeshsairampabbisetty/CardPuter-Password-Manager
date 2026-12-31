@@ -113,3 +113,11 @@ The tester reported that the S3 follow-up passed short master input, S/8 readabi
 The tester confirmed that the S3b notice fixed the three-second error timeout. The tester also reported success with S3c, which added hold-to-Enter and color-coded format choices. These are maintainer reports, with no separate per-transport timing logs. The 1.4.0 release changes the S3c firmware version label only. The release binary has its own digest and has not been separately tested on hardware.
 
 Use the checklists above with disposable data. Record the image digest, host OS, connection order and pass or fail for each case. Include a restart and restore from a private test backup, verify the original file after migration, and test stale confirmations after BLE reconnect. Record battery-first USB detection separately. Keep real credentials out of logs. These internal results do not constitute an independent audit.
+
+### 1.4.1 RC1 on original K132
+
+The U2 trial reported approximately 8.5 seconds for unlock. The RC1 estimate is based on that trial. The startup benchmark is removed. The V2 file format and 600,000 iterations are unchanged.
+
+On host, the 1.4.0 and simulated RC1 writers produced identical synthetic records using the same deterministic test randomness and 3, 63, 64, 65 and 128 byte master inputs. Both readers reopened those records. The simulated ROM path also passed the migration and Node/OpenSSL check. Simulation cannot verify actual chip timings.
+
+On device, time a 1.4.0 V2 unlock, reject a wrong master, create and edit a test vault, restart and reopen it, then upgrade a copy of an Original vault. Check both files afterwards. Record migration separately because it also reopens the new file.

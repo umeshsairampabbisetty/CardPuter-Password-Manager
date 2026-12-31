@@ -3,7 +3,7 @@
 #include <mbedtls/pkcs5.h>
 #include <mbedtls/sha256.h>
 
-#if defined(ARDUINO_ARCH_ESP32) && defined(CONFIG_IDF_TARGET_ESP32S3) || defined(HOST_ROM_TEST)
+#if (defined(ARDUINO_ARCH_ESP32) && defined(CONFIG_IDF_TARGET_ESP32S3)) || defined(HOST_ROM_TEST)
 #include <sha/sha_dma.h>
 #include <esp32s3/rom/sha.h>
 #define K132_UNLOCK_ROM
@@ -39,55 +39,54 @@ struct WipeInput {
     ~WipeInput(){ password.clear(); }
 };
 #ifdef K132_UNLOCK_ROM
-#include "K132UnlockSha.h"
-#else
-// V2 unlock only. RFC 2104 section 4 permits reusing the two keyed
-// SHA-256 prefixes within one PBKDF2 operation. Treat them like keys.
+// Original K132, pinned Arduino-ESP32 SDK. Use complete SHA-256
+// messages through Espressif ROM, without raw register or DMA descriptors.
+// The driver shares the accelerator with AES. Release between small batches,
+// including on errors. No display, storage or other crypto calls while held.
 struct UnlockState {
-    mbedtls_sha256_context inner, outer, work;
-    Byte pad[64]{}, digest[32]{};
-    UnlockState() {
-        mbedtls_sha256_init(&inner);
-        mbedtls_sha256_init(&outer);
-        mbedtls_sha256_init(&work);
-    }
+    alignas(4) Byte inner[96]{}, outer[96]{}, digest[32]{};
+    SHA_CTX context{};
+    unsigned remaining = 0;
+    UnlockState() = default;
     UnlockState(const UnlockState&) = delete;
     UnlockState& operator=(const UnlockState&) = delete;
     ~UnlockState() {
-        mbedtls_sha256_free(&work);
-        mbedtls_sha256_free(&outer);
-        mbedtls_sha256_free(&inner);
-        mbedtls_platform_zeroize(pad,sizeof pad);
-        mbedtls_platform_zeroize(digest,sizeof digest);
+        if (remaining) esp_sha_release_hardware();
+        mbedtls_platform_zeroize(this,sizeof *this);
     }
     bool prepare(View password) {
-        if (password.size > sizeof pad) {
-            if (mbedtls_sha256_ret(password.data,password.size,pad,0)) return false;
+        if (password.size > 64) {
+            if (mbedtls_sha256_ret(password.data,password.size,inner,0)) return false;
         } else {
-            std::memcpy(pad,password.data,password.size);
+            std::memcpy(inner,password.data,password.size);
         }
-        for (auto& b : pad) b ^= 0x36;
-        if (mbedtls_sha256_starts_ret(&inner,0) ||
-            mbedtls_sha256_update_ret(&inner,pad,sizeof pad)) return false;
-        for (auto& b : pad) b ^= 0x36 ^ 0x5c;
-        return !mbedtls_sha256_starts_ret(&outer,0) &&
-               !mbedtls_sha256_update_ret(&outer,pad,sizeof pad);
+        for (unsigned i=0; i<64; ++i) {
+            outer[i] = inner[i] ^ 0x5c;
+            inner[i] ^= 0x36;
+        }
+        return true;
+    }
+    bool hash(const Byte* data, size_t size, Byte* result) {
+        if (ets_sha_init(&context,SHA2_256) != ETS_OK ||
+            ets_sha_starts(&context,0) != ETS_OK) return false;
+        ets_sha_update(&context,data,size,false);
+        return ets_sha_finish(&context,result) == ETS_OK;
     }
     bool hmac(View data) {
-        mbedtls_sha256_clone(&work,&inner);
-        if (mbedtls_sha256_update_ret(&work,data.data,data.size) ||
-            mbedtls_sha256_finish_ret(&work,digest)) return false;
-        mbedtls_sha256_clone(&work,&outer);
-        return !mbedtls_sha256_update_ret(&work,digest,sizeof digest) &&
-               !mbedtls_sha256_finish_ret(&work,digest);
+        if (data.size > sizeof digest) return false;
+        if (!remaining) {
+            esp_sha_acquire_hardware();
+            remaining = 128;
+        }
+        std::memcpy(inner+64,data.data,data.size);
+        const bool ok = hash(inner,64+data.size,outer+64) &&
+                        hash(outer,sizeof outer,digest);
+        if (!--remaining) esp_sha_release_hardware();
+        return ok;
     }
 };
-
-#endif
-
 // RFC 8018 section 5.2. CPV2 always needs exactly one 32-byte block.
-// Creation keeps the SDK PBKDF2 implementation as the independent writer.
-bool unlockKey(Password& password, const Byte* saltBytes, Temp& key) {
+bool deriveV2(Password& password, const Byte* saltBytes, Byte* out) {
     UnlockState state;
     const bool ready = state.prepare(password.input());
     password.clear();
@@ -96,13 +95,15 @@ bool unlockKey(Password& password, const Byte* saltBytes, Temp& key) {
     std::memcpy(first,saltBytes,16);
     first[19] = 1;
     if (!state.hmac({first,sizeof first})) return false;
-    std::memcpy(key.bytes,state.digest,sizeof key.bytes);
+    std::memcpy(out,state.digest,sizeof state.digest);
     for (unsigned i=1; i<Session::Iterations; ++i) {
         if (!state.hmac({state.digest,sizeof state.digest})) return false;
-        for (size_t j=0; j<sizeof key.bytes; ++j) key.bytes[j] ^= state.digest[j];
+        for (size_t j=0; j<sizeof state.digest; ++j) out[j] ^= state.digest[j];
     }
     return true;
 }
+
+#endif
 
 class Gcm {
     mbedtls_gcm_context ctx;
@@ -134,6 +135,9 @@ void Session::lock(){
 }
 
 bool Session::derive(Password& p,const Byte* s,Byte* out){
+#ifdef K132_UNLOCK_ROM
+    return deriveV2(p,s,out);
+#else
     const View in=p.input();
     if(!in.size) return false;
     mbedtls_md_context_t md;
@@ -148,6 +152,7 @@ bool Session::derive(Password& p,const Byte* s,Byte* out){
     mbedtls_md_free(&md);
     p.clear();
     return rc==0;
+#endif
 }
 
 Status Session::create(Password& p,View initial,Sink& sink){
@@ -181,7 +186,7 @@ Status Session::unlock(Password& p,View record){
     const Byte* in=record.data;
     {
         Temp kek;
-        if(!unlockKey(p,in+salt,kek)) return Status::Unavailable;
+        if(!derive(p,in+salt,kek.bytes)) return Status::Unavailable;
         if(!Gcm().open(kek.bytes,in+wrapIV,{in,wrapped},in+wrapped,wrapTag-wrapped,key_)){
             lock(); return Status::Authentication;
         }
