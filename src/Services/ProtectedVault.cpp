@@ -32,6 +32,67 @@ struct WipeInput {
     Password& password;
     ~WipeInput(){ password.clear(); }
 };
+// V2 unlock only. RFC 2104 section 4 permits reusing the two keyed
+// SHA-256 prefixes within one PBKDF2 operation. Treat them like keys.
+struct UnlockState {
+    mbedtls_sha256_context inner, outer, work;
+    Byte pad[64]{}, digest[32]{};
+    UnlockState() {
+        mbedtls_sha256_init(&inner);
+        mbedtls_sha256_init(&outer);
+        mbedtls_sha256_init(&work);
+    }
+    UnlockState(const UnlockState&) = delete;
+    UnlockState& operator=(const UnlockState&) = delete;
+    ~UnlockState() {
+        mbedtls_sha256_free(&work);
+        mbedtls_sha256_free(&outer);
+        mbedtls_sha256_free(&inner);
+        mbedtls_platform_zeroize(pad,sizeof pad);
+        mbedtls_platform_zeroize(digest,sizeof digest);
+    }
+    bool prepare(View password) {
+        if (password.size > sizeof pad) {
+            if (mbedtls_sha256_ret(password.data,password.size,pad,0)) return false;
+        } else {
+            std::memcpy(pad,password.data,password.size);
+        }
+        for (auto& b : pad) b ^= 0x36;
+        if (mbedtls_sha256_starts_ret(&inner,0) ||
+            mbedtls_sha256_update_ret(&inner,pad,sizeof pad)) return false;
+        for (auto& b : pad) b ^= 0x36 ^ 0x5c;
+        return !mbedtls_sha256_starts_ret(&outer,0) &&
+               !mbedtls_sha256_update_ret(&outer,pad,sizeof pad);
+    }
+    bool hmac(View data) {
+        mbedtls_sha256_clone(&work,&inner);
+        if (mbedtls_sha256_update_ret(&work,data.data,data.size) ||
+            mbedtls_sha256_finish_ret(&work,digest)) return false;
+        mbedtls_sha256_clone(&work,&outer);
+        return !mbedtls_sha256_update_ret(&work,digest,sizeof digest) &&
+               !mbedtls_sha256_finish_ret(&work,digest);
+    }
+};
+
+// RFC 8018 section 5.2. CPV2 always needs exactly one 32-byte block.
+// Creation keeps the SDK PBKDF2 implementation as the independent writer.
+bool unlockKey(Password& password, const Byte* saltBytes, Temp& key) {
+    UnlockState state;
+    const bool ready = state.prepare(password.input());
+    password.clear();
+    if (!ready) return false;
+    Byte first[20]{};
+    std::memcpy(first,saltBytes,16);
+    first[19] = 1;
+    if (!state.hmac({first,sizeof first})) return false;
+    std::memcpy(key.bytes,state.digest,sizeof key.bytes);
+    for (unsigned i=1; i<Session::Iterations; ++i) {
+        if (!state.hmac({state.digest,sizeof state.digest})) return false;
+        for (size_t j=0; j<sizeof key.bytes; ++j) key.bytes[j] ^= state.digest[j];
+    }
+    return true;
+}
+
 class Gcm {
     mbedtls_gcm_context ctx;
 public:
@@ -109,7 +170,7 @@ Status Session::unlock(Password& p,View record){
     const Byte* in=record.data;
     {
         Temp kek;
-        if(!derive(p,in+salt,kek.bytes)) return Status::Unavailable;
+        if(!unlockKey(p,in+salt,kek)) return Status::Unavailable;
         if(!Gcm().open(kek.bytes,in+wrapIV,{in,wrapped},in+wrapped,wrapTag-wrapped,key_)){
             lock(); return Status::Authentication;
         }

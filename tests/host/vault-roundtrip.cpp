@@ -6,6 +6,7 @@
 #include <fstream>
 #include <map>
 #include <Controllers/VaultController.h>
+#include <Services/ProtectedVault.h>
 #include <States/VaultSession.h>
 #include <Views/MockView.h>
 
@@ -56,6 +57,38 @@ struct Keys : IInput {
     void waitPress() override { std::abort(); }
 };
 
+// The SDK writer and the V2 unlock path must agree at the HMAC key
+// boundary. Verify the plaintext and password lifetime, not just status.
+static void checkV2Unlock() {
+    using namespace vault2;
+    static_assert(Session::Iterations == 600000, "CPV2 compatibility");
+    struct MemorySink final : Sink {
+        Bytes file;
+        Commit write(View data, bool replace) override {
+            assert(!replace);
+            file.assign(data.data,data.data+data.size);
+            return Commit::Saved;
+        }
+    } sink;
+    Session session(CryptoService::randomBytes);
+    Password password;
+    const Bytes body(16384, 0x53);
+    for (size_t n : {3,63,64,65,128}) {
+        Bytes value(n);
+        for (size_t i=0; i<n; ++i) value[i] = 32 + (i % 95);
+        assert(password.set({value.data(),n}));
+        assert(session.create(password,{body.data(),body.size()},sink)==Status::Ok);
+        session.lock();
+        assert(password.set({value.data(),n}));
+        assert(session.unlock(password,{sink.file.data(),sink.file.size()})==Status::Ok);
+        assert(password.input().size==0 && session.contents().size==body.size());
+        assert(std::memcmp(session.contents().data,body.data(),body.size())==0);
+        session.lock();
+        assert(!session.active() && session.contents().size==0);
+    }
+    std::cout << "PASS  SDK-created V2 vaults reopen with 3, 63, 64, 65 and 128 byte masters\n";
+}
+
 int main(int argc, char** argv) {
     struct AuditView : MockView {
         int authErrors = 0;
@@ -79,6 +112,7 @@ int main(int argc, char** argv) {
     CryptoService crypto;
     assert(crypto.generateRandomString(20).empty());
     assert(CryptoService::startRandom());
+    checkV2Unlock();
     JsonTransformer json;
     ModelTransformer models;
     VaultController controller(view,keys,horizontal,vertical,confirm,prompt,sd,nvs,

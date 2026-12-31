@@ -316,7 +316,7 @@ bool VaultController::loadSdVault() {
                 bool authFailed = false;
                 if (loadDataFromEncryptedFile(currentPath, message, authFailed)) {
                     sdService.close();
-                    display.subMessage(message, 2000);
+                    display.subMessage(message, vaultKey.active() ? 800 : 2000);
                     return true;
                 } else {
                     if (globalState.getVaultIsLocked()) {
