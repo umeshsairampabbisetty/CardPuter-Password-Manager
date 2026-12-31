@@ -34,7 +34,7 @@ public:
                     TimeTransformer& timeTransformer);
 
 
-    bool handleUsbTyping(const std::string& text);
+    bool handleUsbTyping(const std::string& text, bool appendEnter = false);
     bool handleKeyboardInitialization();
     bool handleGeneralSettings();
     void handleLoadNvs();

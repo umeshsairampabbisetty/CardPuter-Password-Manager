@@ -8,13 +8,34 @@ namespace views {
 
 M5GFX* CardputerView::Display = nullptr;
 
+namespace {
+// Preserve Font0's advance and scaling across menus, fields and the password grid.
+// Open the ends of S and give 8 two closed loops, even at the smallest size.
+struct VaultFont final : lgfx::GLCDfont {
+    VaultFont() : GLCDfont(fonts::Font0) {}
+    size_t drawChar(lgfx::LGFXBase* gfx, int32_t x, int32_t y, uint16_t c,
+                    const lgfx::TextStyle* style, lgfx::FontMetrics* metrics,
+                    int32_t& filled) const override {
+        static constexpr uint8_t s[] = {0x46,0x49,0x49,0x49,0x31};
+        static constexpr uint8_t eight[] = {0x7f,0x49,0x49,0x49,0x7f};
+        static constexpr uint8_t range[] = {0,0,5};
+        if (c == 'S' || c == '8') {
+            const lgfx::GLCDfont glyph(c == 'S' ? s : eight, range, 6, 8, 7);
+            return glyph.drawChar(gfx, x, y, 0, style, metrics, filled);
+        }
+        return GLCDfont::drawChar(gfx, x, y, c, style, metrics, filled);
+    }
+};
+}
+
 void CardputerView::initialize() {
     Display = &M5Cardputer.Display;
     Display->setRotation(1);
     Display->setTextColor(TEXT_COLOR);
     Display->fillScreen(BACKGROUND_COLOR);
     Display->setTextDatum(middle_center);
-    Display->setFont(&fonts::Font0);
+    static const VaultFont font;
+    Display->setFont(&font);
 }
 
 #ifdef K132_BLE_PREVIEW
@@ -58,7 +79,7 @@ void CardputerView::welcome(uint8_t defaultBrightness) {
 #ifdef CARDPUTER_USB_PROBE
     Display->print("USB probe");
 #elif defined(K132_BLE_PREVIEW)
-    Display->print("Firmware 1.3.1");
+    Display->print("Firmware 1.4.0");
 #else
     Display->print("1.2.0");
 #endif
@@ -132,8 +153,12 @@ void CardputerView::pairedSelection(const std::vector<std::string>& options, uin
         const auto split = label.find('\n');
         const auto top = label.substr(0, split);
         const auto bottom = split == std::string::npos ? "" : label.substr(split+1);
+        // Keep Upgrade / Continue and other paired prompts neutral.
+        const bool formats = options[0] == "V2" && options[1] == "Original";
+        if (formats) Display->setTextColor(i ? TFT_GREEN : TFT_RED);
         Display->setCursor(x + (112 - Display->textWidth(top.c_str()))/2, 85);
         Display->print(top.c_str());
+        if (formats) Display->setTextColor(i ? TFT_RED : TFT_GREEN);
         Display->setCursor(x + (112 - Display->textWidth(bottom.c_str()))/2, 99);
         Display->print(bottom.c_str());
     }
@@ -539,11 +564,13 @@ void CardputerView::value(std::string label, std::string value) {
 
     Display->setCursor(72, 125);
     Display->setTextColor(PRIMARY_COLOR);
+    Display->setTextSize(TEXT_SMALL);
 #ifdef K132_BLE_PREVIEW
-    Display->print(BleOutput::selected() ? "to confirm BLE" : "to send via USB");
-#else
-    Display->print("to send via USB");
+    if (BleOutput::selected()) Display->print("Confirm BLE");
+    else
 #endif
+    Display->print("Send USB");
+    if (label == "User" || label == "Pass") Display->print(" / Hold +Enter");
 
     Display->setTextColor(TEXT_COLOR);
 }

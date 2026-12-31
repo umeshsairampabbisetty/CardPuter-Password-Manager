@@ -9,6 +9,12 @@ Use disposable data and a spare microSD. Keep the previous working image and a p
 3. Expect `BbZzCcMm%5@#"?` exactly once, without Enter. Check that cancel, unplugging and reconnecting never type on their own.
 4. Compare connecting with the switch off, connecting after starting on battery and reconnecting while powered. Report the [sample result](../.github/ISSUE_TEMPLATE/usb-test.md) for each separately.
 
+## Check 1.4.0 field gestures and vault choices
+
+- Use a blank local document with dummy data. On both USB and Bluetooth, tap OK on User and Pass. Expect one copy of the value without Enter. Hold OK for at least 700 ms and release. Expect one copy followed by one Enter. Try a masked password too. A held Note or sample test should never append Enter.
+- On Bluetooth, verify the prompt explicitly mentions Enter for the long press. Cancel once and check for no output. Interrupt a long dummy field mid-send. Check for no trailing Enter and no automatic replay after reconnect.
+- With the screen off, hold OK to wake and release. Expect no typing. Check Create vault shows Very slow unlock in red and Safer storage in green under V2. Original should show Faster unlock in green and Less secure in red. The legacy Upgrade and Continue explanations should remain neutral.
+
 ## Check Bluetooth on 1.3.1
 
 1. Start in USB mode. Choose English (US), select Bluetooth under Output and approve the intended host. Run BLE test using the same blank document and sample as above.
@@ -54,3 +60,56 @@ CXX=clang++ sh tests/host/run.sh
 ```
 
 The [CI workflow](../.github/workflows/checks.yml) includes the host Mbed TLS round trip and the USB probe build. Host checks cannot confirm device behavior.
+
+## Internal validation for 1.3.1 on 29 December 2026
+
+Source tree `54746ff4dcadc3280739fe40701a9ba4c7f451c9`. The local K132 BLE application matched the release app byte for byte (1,325,040 bytes, SHA-256 `53231aa0f293af76ba54e4e5db006411a439d717cbfa952b7783fdb78d3d19d9`). This check covers the application only.
+
+### S1 — Threat model
+
+| Boundary and risk | Expected protection | Remaining exposure |
+| --- | --- | --- |
+| Removed SD card or substituted save | V2 authenticates records and checks for changes during a session | An older valid copy can reopen after locking. Upgrade retains the less protected legacy file. Keep backups private. |
+| Interrupted save or full card | Verify staged writes and preserve recovery copies | Simulated storage cannot establish physical power-loss behavior. |
+| Unattended keyboard or visible display | Wake consumes the first key and lock clears session state | Mask settings can change before unlock. Editing shows passwords. RAM erasure remains unverified. |
+| USB or paired Bluetooth host | Deliberate send, fresh BLE confirmation and no automatic replay | Masked fields still type. Verify focus. Locking leaves BLE bonds and the link intact. |
+| Device, launcher and host software | Check the intended application against the release digest | Trusted software and physical custody are assumed. A matching digest cannot establish either. |
+
+### S2 — Host results
+
+Apple Clang 21.0.0 with AddressSanitizer and UndefinedBehaviorSanitizer reported no failures in these suites. Counts overlap.
+
+| Suite | Passing groups | Coverage |
+| --- | ---: | --- |
+| Default | 26 | Input, timeouts, parsing, simulated USB and storage faults including 769 write cutoffs |
+| BLE enabled | 29 | Shared cases plus confirmation, disconnect, reconnect and replay handling |
+| Vault | 9 | Mbed TLS round trips, rejected inputs, legacy copy and reopen, Node/OpenSSL interoperability |
+
+The offline checker, BLE sample and key mapping, reconnect timer, LED levels and five standalone packaging tests also passed. Packaging tests used the default configuration. No hardware was attached.
+
+Clang static analysis of controllers, selectors and UsbService raised one likely false positive in VaultController.cpp at line 414. Legacy JSON must be nonempty and the compared lengths must match. ProtectedVault.cpp also requires a record larger than its overhead before successful unlock, so contents() returns non-null data there. Recheck if those contracts change.
+
+Additional commands after the default host run, with the BLE build available and MBEDTLS_ROOT pointing to a built host Mbed TLS checkout (tested at `2fc8413bfcb51354c8e679141b17b3f1a5942561`).
+
+```sh
+python tools/check-build.py --env k132-ble-preview
+BLE_PREVIEW=1 CXX=clang++ sh tests/host/run.sh
+CXX=clang++ sh tests/host/vault-roundtrip.sh
+python tests/host/ble-sample.py
+python tests/host/test_standalone.py
+```
+
+### S3 — Original K132, macOS, 31 December 2026
+
+The tester reported passes for all eight 1.3.1 groups (persistence, visibility, lock, USB output safety, Bluetooth, migration, backup recovery and regression), with no skips. No crash result or image digest was supplied. These observations apply to the tested configuration only.
+
+- USB worked when connected with the switch off. Battery-first attachment and powered reconnect failed. The cause is unconfirmed.
+- Waking sometimes changed screens, including during vault creation. Determine whether this happens before the lock deadline. Screen-off alone should keep the prompt. Lock must discard unsaved input.
+- Wrong master passwords were rejected without clear feedback. Uppercase S and digit 8 were hard to distinguish.
+- V2 create, unlock and save each reportedly took over a minute. Measure an ordinary save within an unlocked session separately from reopening.
+
+The tester reported that the S3 follow-up passed short master input, S/8 readability, wake at 35 seconds, lock at 70 seconds and V2 create, unlock and save. No numerical timings were supplied, so the earlier latency report remains unverified. Creation includes the initial write, unlock measures processing after master submission, and save measures serialization through SD close.
+
+The tester confirmed that the S3b notice fixed the three-second error timeout. The tester also reported success with S3c, which added hold-to-Enter and color-coded format choices. These are maintainer reports, with no separate per-transport timing logs. The 1.4.0 release changes the S3c firmware version label only. The release binary has its own digest and has not been separately tested on hardware.
+
+Use the checklists above with disposable data. Record the image digest, host OS, connection order and pass or fail for each case. Include a restart and restore from a private test backup, verify the original file after migration, and test stale confirmations after BLE reconnect. Record battery-first USB detection separately. Keep real credentials out of logs. These internal results do not constitute an independent audit.

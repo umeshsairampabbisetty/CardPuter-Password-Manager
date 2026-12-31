@@ -38,7 +38,7 @@ int HorizontalSelector::select(
         char key = input.handler();
 
         if (handleInactivity && key != KEY_NONE) {
-            if (inactivityManager.consumeWake()) continue;
+            if (inactivityManager.consumeWake(input)) continue;
             inactivityManager.reset();
         }
 

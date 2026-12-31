@@ -444,25 +444,26 @@ bool pair(IInput& keys){
     useUsb();
     return false;
 }
-bool send(const std::string& text,const uint8_t* layout){
-    if (!wireless || !online()) return false;
+bool send(const std::string& text,const uint8_t* layout,bool appendEnter,uint32_t approved){
+    const auto valid = [approved] { return wireless && online() && epoch() == approved; };
+    if (!valid()) return false;
     // Address just the approved connection. Never store a key in the readable report.
     const auto id=iface.load();
     const auto conn=connection.load();
     const bool ok=BleKeys::type(text,layout,[=](uint8_t mod,uint8_t usage){
-        if(!online()) return false;
+        if(!valid()) return false;
         light(Mode::Typing);
         uint8_t bytes[8]={mod,0,usage};
         const auto rc=esp_ble_gatts_send_indicate(id,conn,report->getHandle(),8,bytes,false);
         delay(45);
-        return rc==ESP_OK && online();
-    });
-    if(!ok && online()) {
+        return rc==ESP_OK && valid();
+    },appendEnter);
+    if(!ok && valid()) {
         uint8_t up[8]{};
         esp_ble_gatts_send_indicate(id,conn,report->getHandle(),8,up,false);
     }
     poll();
-    return ok && online();
+    return ok && valid();
 }
 }
 #endif

@@ -61,7 +61,9 @@ UsbService::Link UsbService::retryConnection() {
     return probe();
 }
 
-UsbService::Result UsbService::sendString(const std::string& text) {
+uint32_t UsbService::epoch() { return usbSession.load(); }
+
+UsbService::Result UsbService::sendString(const std::string& text, bool appendEnter) {
     if (text.empty()) return Result::Empty;
     // Validate the whole field before the first report. Never interpret UTF-8
     // bytes or control characters in a stored value as keyboard commands.
@@ -84,6 +86,11 @@ UsbService::Result UsbService::sendString(const std::string& text) {
             keyboard.releaseAll();
             return Result::Interrupted;
         }
+    }
+    // Enter is an explicit gesture, never interpreted from stored text.
+    if (appendEnter && (!send(KEY_RETURN) || session != usbSession.load())) {
+        keyboard.releaseAll();
+        return Result::Interrupted;
     }
     return Result::Sent;
 }

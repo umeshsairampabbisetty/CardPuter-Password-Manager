@@ -15,7 +15,8 @@ public:
     bool isReady();
     Link retryConnection();
     void setLayout(const uint8_t* newLayout);
-    Result sendString(const std::string& text);
+    static uint32_t epoch();
+    Result sendString(const std::string& text, bool appendEnter = false);
 
 private:
     USBHIDKeyboard keyboard;

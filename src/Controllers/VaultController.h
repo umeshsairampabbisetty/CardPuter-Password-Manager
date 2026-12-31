@@ -42,9 +42,9 @@ public:
 
 private:
     bool confirmVisibility();
-    bool loadDataFromEncryptedFile(std::string path);
+    bool loadDataFromEncryptedFile(std::string path, std::string& message, bool& authFailed);
     bool loadSdVault();
-    bool finishSave(vault_storage::Result result);
+    bool finishSave(vault_storage::Result result, uint32_t started = 0, const char* operation = nullptr);
 
     IView& display;
     IInput& input;

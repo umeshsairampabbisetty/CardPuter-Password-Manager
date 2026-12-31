@@ -5,7 +5,7 @@
 namespace BleKeys {
 // Preflight the whole field. Never type a prefix of unsupported text.
 template<class Emit>
-bool type(const std::string& text, const uint8_t* us, Emit emit) {
+bool type(const std::string& text, const uint8_t* us, Emit emit, bool appendEnter = false) {
     if (!us || text.empty() || text.size() > 128) return false;
     for (unsigned char c : text) {
         if (c < 32 || c > 126) return false;
@@ -19,6 +19,11 @@ bool type(const std::string& text, const uint8_t* us, Emit emit) {
             return false;
         }
         if (!emit(0, 0)) return false;
+    }
+    // HID usage 0x28 is Return. Always attempt a neutral release.
+    if (appendEnter) {
+        const bool pressed = emit(0, 0x28);
+        return emit(0, 0) && pressed;
     }
     return true;
 }

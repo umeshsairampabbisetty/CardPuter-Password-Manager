@@ -13,6 +13,23 @@ int main() {
         return mod==(code&128 ? 2 : 0) && k==(code&127);
     }));
     assert(events==28);
+    for(int failure=-1;failure<30;++failure) {
+        int enters=0;
+        events=0;
+        const bool sent=BleKeys::type(line,KeyboardLayout_en_US,[&](int mod,int k){
+            if(k==40) {
+                assert(events==28 && mod==0);
+                ++enters;
+            }
+            if(events==29) assert(!mod && !k);
+            return events++!=failure;
+        },true);
+        assert(sent==(failure<0));
+        assert(enters==(failure<0 || failure>=28 ? 1 : 0));
+        if(sent) assert(events==30);
+    }
+    assert(!BleKeys::type("a\n",KeyboardLayout_en_US,[](int,int){assert(false);return true;},true));
+    puts("PASS BLE optional Enter, release and interruption boundaries");
     for(int i=0;i<256;++i) {
         events=0;
         const bool valid=BleKeys::type(std::string("prefix")+char(i),KeyboardLayout_en_US,

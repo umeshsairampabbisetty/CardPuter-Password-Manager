@@ -1,6 +1,6 @@
 # Security and support
 
-1.3.1 is a regular release for learning and testing with disposable data. No version is recommended for real credentials. Older previews do not receive backports.
+1.4.0 is a regular release for learning and testing with disposable data. No version is recommended for real credentials. Older previews do not receive backports.
 
 ## Password visibility
 
@@ -8,9 +8,11 @@
 
 In USB mode, **OK** on the field screen sends the selected text to the active USB host, even while masked. Use a trusted host and a blank local document with dummy data. Keep the device, launcher, card, recovery files and private backups under your control.
 
+Tap **OK** to type only. Holding **OK** for at least 700 ms on User or Pass requests an extra Enter on release. Bluetooth asks for confirmation. This can submit a form. Check the focused window first. The firmware cannot verify the text received by the host.
+
 ## Bluetooth output
 
-Pair only with a trusted host. Verify the active field before confirming each Bluetooth send. The displayed address suffix is a reminder and can change. A masked field still types its full value. The firmware requests authenticated pairing and stores bonds on the device. Locking the vault leaves the Bluetooth link and saved bonds in place. Switch Output to USB to disconnect. Use BLE devices to remove a bond and forget the Cardputer on the host as well. The LED indicates output state only. Independent review of Bluetooth behavior is pending.
+Pair only with a trusted host. Verify the active field before confirming each Bluetooth send. The displayed address suffix is a reminder and can change. A masked field still types its full value. The firmware requests authenticated pairing and stores bonds on the device. Locking the vault leaves the Bluetooth link and saved bonds in place. Switch Output to USB to disconnect. Use BLE devices to remove a bond and forget the Cardputer on the host as well. The LED indicates output state only. Testing was internal. See the [device results and limitations](docs/TESTING.md).
 
 ## Session safeguards
 
@@ -24,7 +26,7 @@ V2 is the default for creation and uses `.vaultv2`. Existing RC1 `.vlt2` files k
 
 The firmware seeds Mbed TLS CTR-DRBG before peripheral initialization. A later reseed request fails closed and requires restarting the device. The hardware configuration, key lifetime and final storage implementation still need independent assessment.
 
-After you unlock an original `.vault`, **Continue** keeps using the legacy format, including for edits. **Upgrade** makes a separate V2 copy. Changes do not sync between copies. Use a new master password of 15 to 128 printable ASCII characters. The app verifies the reopened copy against the original JSON. Keep the original private. Its protections are unchanged and 1.1.0 cannot open the copy. Existing destinations are never overwritten during conversion. The maximum serialized payload is 32 KiB. Larger vaults require a separate migration plan.
+After you unlock an original `.vault`, **Continue** keeps using the legacy format, including for edits. **Upgrade** makes a separate V2 copy. Changes do not sync between copies. Choose a long, unique master passphrase. We recommend at least 15 characters. The editor accepts 3 to 128 printable ASCII characters. Short secrets offer less protection if the card is lost. The app verifies the reopened copy against the original JSON. Keep the original private. Its protections are unchanged and 1.1.0 cannot open the copy. Existing destinations are never overwritten during conversion. The maximum serialized payload is 32 KiB. Larger vaults require a separate migration plan.
 
 ## Before real use
 

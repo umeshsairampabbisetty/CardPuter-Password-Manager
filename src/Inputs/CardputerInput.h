@@ -10,7 +10,9 @@ namespace inputs {
 class CardputerInput : public IInput {
 public:
     char handler() override;
+    bool okHeld() const override { return enterDown; }
     char editKey() override;
+    void suppressUntilRelease() override { releasing = true; repeating = KEY_NONE; }
     void waitPress() override;
 
 private:
@@ -18,6 +20,8 @@ private:
     char repeating = KEY_NONE;
     uint32_t repeatStart = 0;
     uint32_t repeatDelay = 0;
+    bool enterDown = false;
+    bool releasing = false;
     uint64_t previousKeys = 0;
 };
 

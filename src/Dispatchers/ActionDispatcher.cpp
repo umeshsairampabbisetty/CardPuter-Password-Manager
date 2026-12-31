@@ -133,7 +133,9 @@ void ActionDispatcher::executeAction(ActionEnum action) {
             break;
         
         case ActionEnum::SendToUsb:
-            provider.getUtilityController().handleUsbTyping(session.selectedField.getValue());
+        case ActionEnum::SendWithEnter:
+            provider.getUtilityController().handleUsbTyping(session.selectedField.getValue(),
+                action == ActionEnum::SendWithEnter);
             break;
 
         case ActionEnum::UpdateSettings:

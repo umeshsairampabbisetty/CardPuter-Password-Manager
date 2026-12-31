@@ -13,5 +13,5 @@ bool online();
 bool pair(IInput& input);
 void useUsb();
 std::string host();
-bool send(const std::string& text, const uint8_t* layout);
+bool send(const std::string& text, const uint8_t* layout, bool appendEnter, uint32_t generation);
 }

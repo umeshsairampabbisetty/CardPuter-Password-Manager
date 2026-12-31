@@ -2,11 +2,11 @@
 
 Manage vaults on microSD and type a selected field over USB or Bluetooth with the **original M5Stack Cardputer (K132)**.
 
-**[Download 1.3.1 for M5Launcher](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/releases/tag/1.3.1)** · [Source code](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/tree/1.3.1) · [Security notes](SECURITY.md)
+**[Download 1.4.0 for M5Launcher](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/releases/tag/1.4.0)** · [Source code](https://github.com/umeshsairampabbisetty/CardPuter-Password-Manager/tree/1.4.0) · [Security notes](SECURITY.md)
 
-Choose `CardPuter-Password-Manager-1.3.1-K132-app-only.bin` for an existing compatible M5Launcher setup. It has no bootloader or partition table. **Do not use it for a standalone flash.**
+Choose `CardPuter-Password-Manager-1.4.0-K132-app-only.bin` for an existing compatible M5Launcher setup. It has no bootloader or partition table. **Do not use it for a standalone flash.**
 
-**Security review pending.** Use disposable credentials only. Account passwords are visible during editing.
+[Internal testing](docs/TESTING.md) covered the original K132 and macOS. No independent audit has been completed. Use disposable credentials only. Account passwords are visible during editing.
 
 ## Bluetooth keyboard
 
@@ -18,12 +18,12 @@ USB is selected at startup. For Bluetooth, set both keyboards to **English (US)*
 
 ## Controls
 
-- Enter uppercase B, Z, C and M and the `%` symbol correctly.
+- Tap **OK** to type a field. On **User** or **Pass**, hold **OK** for at least 700 ms and release to type the value followed by **Enter**. This can submit a form. Bluetooth asks for confirmation.
 - Hold **Fn** and press **Left** or **Right** to move the cursor.
 - Set the reveal timer under **Settings → Pass mask**. Press **V** to show or hide a saved password.
 - Match your computer's keyboard layout and try **Settings → USB test** in a blank document.
 
-In USB mode, **OK** types the selected value into the active window, even when masked. If your Mac misses the keyboard after a battery start, connect the USB data cable with the Cardputer switch **OFF**.
+In USB mode, **OK** types the selected value into the active window, even when masked. If your Mac misses the keyboard after a battery start or reconnect, connect the USB data cable with the Cardputer switch **OFF**.
 
 ## Vault formats
 

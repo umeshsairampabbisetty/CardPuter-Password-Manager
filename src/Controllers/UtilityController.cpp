@@ -41,7 +41,7 @@ void UtilityController::handleWelcome() {
     display.setBrightness(brightness);
 }
 
-bool UtilityController::handleUsbTyping(const std::string& text) {
+bool UtilityController::handleUsbTyping(const std::string& text, bool appendEnter) {
     if (globalState.getVaultIsLocked()) return false;
 #ifdef K132_BLE_PREVIEW
     if (BleOutput::selected()) {
@@ -54,13 +54,13 @@ bool UtilityController::handleUsbTyping(const std::string& text) {
             display.subMessage("BLE needs US layout", 1800);
             return false;
         }
-        if (!confirmationSelector.select(BleOutput::host(), "Type via BLE now?") ||
+        if (!confirmationSelector.select(BleOutput::host(), appendEnter ? "Type + Enter via BLE?" : "Type via BLE now?") ||
             globalState.getVaultIsLocked()) return false;
         if (generation != BleOutput::epoch() || !BleOutput::online()) {
             display.subMessage("Link changed - retry", 1500);
             return false;
         }
-        const bool sent = BleOutput::send(text, KeyboardLayout_en_US);
+        const bool sent = BleOutput::send(text, KeyboardLayout_en_US, appendEnter, generation);
         display.subMessage(sent ? "BLE reports queued" : "Stopped - check host", 1500);
         return sent;
     }
@@ -70,7 +70,7 @@ bool UtilityController::handleUsbTyping(const std::string& text) {
         return false;
     }
     display.subMessage("Sending over USB", 0);
-    const auto result = usbService.sendString(text);
+    const auto result = usbService.sendString(text, appendEnter);
     switch (result) {
         case UsbService::Result::Sent:
             display.subMessage("USB reports sent", 700);
@@ -328,5 +328,6 @@ void UtilityController::handleInactivity(bool wasOpen) {
     ledService.clearLed();
 #endif
     display.setBrightness(globalState.getSelectedScreenBrightness());
+    display.subMessage(wasOpen ? "Vault locked" : "Idle timeout: menu", 1200);
     globalState.setVaultIsLocked(false);
 }
