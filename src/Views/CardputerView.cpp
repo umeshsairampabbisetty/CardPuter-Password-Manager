@@ -79,7 +79,7 @@ void CardputerView::welcome(uint8_t defaultBrightness) {
 #ifdef CARDPUTER_USB_PROBE
     Display->print("USB probe");
 #elif defined(K132_BLE_PREVIEW)
-    Display->print("Firmware 1.3.1 S3b");
+    Display->print("Firmware 1.3.1 S3c");
 #else
     Display->print("1.2.0");
 #endif
@@ -153,8 +153,12 @@ void CardputerView::pairedSelection(const std::vector<std::string>& options, uin
         const auto split = label.find('\n');
         const auto top = label.substr(0, split);
         const auto bottom = split == std::string::npos ? "" : label.substr(split+1);
+        // Keep Upgrade / Continue and other paired prompts neutral.
+        const bool formats = options[0] == "V2" && options[1] == "Original";
+        if (formats) Display->setTextColor(i ? TFT_GREEN : TFT_RED);
         Display->setCursor(x + (112 - Display->textWidth(top.c_str()))/2, 85);
         Display->print(top.c_str());
+        if (formats) Display->setTextColor(i ? TFT_RED : TFT_GREEN);
         Display->setCursor(x + (112 - Display->textWidth(bottom.c_str()))/2, 99);
         Display->print(bottom.c_str());
     }
@@ -560,11 +564,13 @@ void CardputerView::value(std::string label, std::string value) {
 
     Display->setCursor(72, 125);
     Display->setTextColor(PRIMARY_COLOR);
+    Display->setTextSize(TEXT_SMALL);
 #ifdef K132_BLE_PREVIEW
-    Display->print(BleOutput::selected() ? "to confirm BLE" : "to send via USB");
-#else
-    Display->print("to send via USB");
+    if (BleOutput::selected()) Display->print("Confirm BLE");
+    else
 #endif
+    Display->print("Send USB");
+    if (label == "User" || label == "Pass") Display->print(" / Hold +Enter");
 
     Display->setTextColor(TEXT_COLOR);
 }

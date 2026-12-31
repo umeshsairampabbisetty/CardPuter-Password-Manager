@@ -1,3 +1,4 @@
+#include <cassert>
 #ifdef K132_BLE_PREVIEW
 #include <Services/BleOutput.h>
 #include <Services/OutputLight.h>
@@ -16,11 +17,16 @@ bool online(){return up;}
 bool pair(IInput&){chosen=up=true; return true;}
 void useUsb(){chosen=up=false;}
 std::string host(){return "Dummy host";}
-bool send(const std::string&,const uint8_t*){++sends; return up;}
+bool lastEnter=false;
+bool send(const std::string&,const uint8_t*,bool enter,uint32_t approved){
+    assert(approved==generation);
+    lastEnter=enter;
+    ++sends;
+    return up;
+}
 }
 #endif
 // No access to real USB, SD, NVS, a display or any stored credentials.
-#include <cassert>
 #include <iostream>
 #include <set>
 #include <States/VaultSession.h>
@@ -134,9 +140,9 @@ static std::string checkKeys() {
     assert(poll({{2,0},shift}) == '@');
     assert(poll({{12,3},shift}) == '?');
     assert(poll({{13,0}}) == KEY_DEL);
-    assert(poll({{13,2}}) == KEY_OK);
-    assert(poll({{13,2}}) == KEY_NONE);
-    assert(poll({}) == KEY_NONE);
+    assert(poll({{13,2}}) == KEY_OK && input.okHeld());
+    assert(poll({{13,2}}) == KEY_NONE && input.okHeld());
+    assert(poll({}) == KEY_NONE && !input.okHeld());
     const Point2D_t fn{0,2}, left{10,3}, right{12,3};
     auto edit = [&](std::vector<Point2D_t> keys) {
         reader.set(std::move(keys));
@@ -264,6 +270,22 @@ static void checkUsb(UsbService& usb) {
     }
     std::cout << "PASS  US printable HID mapping, UK/DE/BR cases, all 11 layouts, unsupported input\n";
     usb.setLayout(KeyboardLayout_en_US);
+    reports.clear();
+    assert(usb.sendString("",true)==Result::Empty);
+    assert(usb.sendString("x\n",true)==Result::Unsupported && reports.empty());
+    assert(usb.sendString("A",true)==Result::Sent && reports.size()==5);
+    checkReport(1,4,2); checkReport(2,0,0); checkReport(3,40,0); checkReport(4,0,0);
+    for(size_t i=1; i<=5; ++i) {
+        for(bool reset : {false,true}) {
+            reports.clear();
+            resetAt=reset ? i : 0;
+            failAt=reset ? 0 : i;
+            assert(usb.sendString("ab",true)==Result::Interrupted);
+            for(const auto& r : reports) assert(r.keycode[0]!=40);
+        }
+    }
+    resetAt=failAt=0;
+    std::cout << "PASS  USB append one unmodified Enter only after successful text reports\n";
     for (failAt=1; failAt<=3; ++failAt) {
         reports.clear();
         assert(usb.sendString("aa") == Result::Interrupted);
@@ -410,6 +432,41 @@ static void checkUi(UsbService& usb, const std::string& typed) {
     HorizontalSelector horizontal(view,input,timer);
     StringPromptSelector prompt(view,input);
     FieldActionSelector actions(view,input,timer);
+    struct Gesture : IInput {
+        uint32_t duration=0;
+        int step=0;
+        bool cancel=false, replug=false;
+        bool okHeld() const override { return step==1; }
+        char handler() override {
+            if (++step==1) return KEY_OK;
+            if (step==2) {
+                fakeMillis+=duration;
+                if (replug) USB.event(nullptr,nullptr,0,nullptr);
+                return cancel ? KEY_ESC_CUSTOM : KEY_NONE;
+            }
+            assert(step==3);
+            return KEY_ARROW_LEFT;
+        }
+        void waitPress() override { assert(false); }
+    };
+    auto gesture = [&](const char* label, uint32_t ms, bool cancel=false, bool replug=false) {
+        Gesture g;
+        g.duration=ms; g.cancel=cancel; g.replug=replug;
+        FieldActionSelector selector(view,g,timer);
+        fakeMillis=UINT32_MAX-300;
+        return selector.select(label,"demo");
+    };
+    for (auto label : {"Pass","User"}) {
+        assert(gesture(label,699)==ActionEnum::SendToUsb);
+        assert(gesture(label,700)==ActionEnum::SendWithEnter);
+        assert(gesture(label,1500)==ActionEnum::SendWithEnter);
+        assert(gesture(label,900,true)==ActionEnum::None);
+        assert(gesture(label,900,false,true)==ActionEnum::None);
+    }
+    assert(gesture("Note",1200)==ActionEnum::SendToUsb);
+    view.displayedValues.clear();
+    fakeMillis=0;
+    std::cout << "PASS  OK hold threshold, cancel, replug, timer wrap and note exclusion\n";
     FieldEditorSelector fields(view,input);
     ConfirmationSelector confirm(view,input);
     NvsService nvs;
@@ -821,12 +878,16 @@ static void checkUi(UsbService& usb, const std::string& typed) {
     input.input = ",";
     assert(!utility.handleUsbTyping("dummy") && !BleOutput::sends);
     input.input = "\n";
-    assert(utility.handleUsbTyping("dummy") && BleOutput::sends==1);
+    assert(utility.handleUsbTyping("dummy") && BleOutput::sends==1 && !BleOutput::lastEnter);
+    input.input = ",";
+    assert(!utility.handleUsbTyping("dummy",true) && BleOutput::sends==1);
     BleOutput::changeLink=true;
     input.input = "\n";
-    assert(!utility.handleUsbTyping("dummy") && BleOutput::sends==1 && reports.empty());
+    assert(!utility.handleUsbTyping("dummy",true) && BleOutput::sends==1 && reports.empty());
+    input.input = "\n";
+    assert(utility.handleUsbTyping("dummy",true) && BleOutput::sends==2 && BleOutput::lastEnter);
     BleOutput::up=false;
-    assert(!utility.handleUsbTyping("dummy") && reports.empty() && BleOutput::sends==1);
+    assert(!utility.handleUsbTyping("dummy") && reports.empty() && BleOutput::sends==2);
     input.input = ".......\n\n,";
     utility.handleGeneralSettings();
     assert(!BleOutput::selected() && reports.empty());

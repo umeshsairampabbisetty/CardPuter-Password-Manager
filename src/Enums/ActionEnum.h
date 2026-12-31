@@ -24,6 +24,7 @@ enum class ActionEnum {
 
     // App-level actions
     SendToUsb,
+    SendWithEnter,
     ShowHelp,
     UpdateSettings
 };
@@ -44,6 +45,7 @@ public:
             case ActionEnum::SelectField: return "Select Field";
             case ActionEnum::UpdateField: return "Update Field";
             case ActionEnum::SendToUsb: return "Send to USB";
+            case ActionEnum::SendWithEnter: return "Send + Enter";
             case ActionEnum::ShowHelp: return "Show Help";
             case ActionEnum::UpdateSettings: return "Settings";
         }

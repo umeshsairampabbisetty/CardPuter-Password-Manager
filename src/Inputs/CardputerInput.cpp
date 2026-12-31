@@ -13,6 +13,7 @@ char CardputerInput::readKey(bool editing) {
     BleOutput::poll();
 #endif
     M5Cardputer.update();
+    enterDown = false;
     auto& keyboard = M5Cardputer.Keyboard;
     // Keep polling BLE and the inactivity timer while a wake chord is held.
     if (releasing) {
@@ -36,6 +37,7 @@ char CardputerInput::readKey(bool editing) {
         const uint64_t bit = uint64_t{1} << (pos.y * 14 + pos.x);
         down |= bit;
         const auto base = static_cast<uint8_t>(keyboard.getKeyValue(pos).value_first);
+        if (base == KEY_ENTER) enterDown = true;
         if (fn && (base == KEY_ARROW_LEFT || base == KEY_ARROW_RIGHT)) {
             const char command = base == KEY_ARROW_LEFT ? KEY_CARET_LEFT : KEY_CARET_RIGHT;
             held = command;

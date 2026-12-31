@@ -9,6 +9,12 @@ Use disposable data and a spare microSD. Keep the previous working image and a p
 3. Expect `BbZzCcMm%5@#"?` exactly once, without Enter. Check that cancel, unplugging and reconnecting never type on their own.
 4. Compare connecting with the switch off, connecting after starting on battery and reconnecting while powered. Report the [sample result](../.github/ISSUE_TEMPLATE/usb-test.md) for each separately.
 
+## S3c field gestures and vault choices
+
+- Use a blank local document with dummy data. On both USB and Bluetooth, tap OK on User and Pass. Expect one copy of the value without Enter. Hold OK for at least 700 ms and release. Expect one copy followed by one Enter. Try a masked password too. A held Note or sample test should never append Enter.
+- On Bluetooth, verify the prompt explicitly mentions Enter for the long press. Cancel once and check for no output. Interrupt a long dummy field mid-send. Check for no trailing Enter and no automatic replay after reconnect.
+- With the screen off, hold OK to wake and release. Expect no typing. Check Create vault shows Very slow unlock in red and Safer storage in green under V2. Original should show Faster unlock in green and Less secure in red. The legacy Upgrade and Continue explanations should remain neutral.
+
 ## Check Bluetooth on 1.3.1
 
 1. Start in USB mode. Choose English (US), select Bluetooth under Output and approve the intended host. Run BLE test using the same blank document and sample as above.

@@ -7,6 +7,7 @@ class IInput {
 public:
     virtual ~IInput() = default;
     virtual char handler() = 0;
+    virtual bool okHeld() const { return false; }
     virtual char editKey() { return handler(); }
     virtual void suppressUntilRelease() {}
     virtual void waitPress() = 0;
