@@ -4,10 +4,8 @@
 #include <Services/UsbService.h>
 #include <Services/LedService.h>
 #include <Services/NvsService.h>
-#include <Services/SdService.h>
 #include <Selectors/HorizontalSelector.h>
 #include <Selectors/VerticalSelector.h>
-#include <Selectors/FieldEditorSelector.h>
 #include <Selectors/StringPromptSelector.h>
 #include <Selectors/ConfirmationSelector.h>
 #include <Transformers/TimeTransformer.h>
@@ -24,13 +22,11 @@ public:
                     IInput& input,
                     HorizontalSelector& horizontalSelector,
                     VerticalSelector& verticalSelector,
-                    FieldEditorSelector& fieldEditorSelector,
                     StringPromptSelector& stringPromptSelector,
                     ConfirmationSelector& confirmationSelector,
                     UsbService& usbService,
                     LedService& ledService,
                     NvsService& nvsService,
-                    SdService& sdService,
                     TimeTransformer& timeTransformer);
 
 
@@ -50,13 +46,11 @@ private:
     UsbService& usbService;
     LedService& ledService;
     NvsService& nvsService;
-    SdService& sdService;
 
     TimeTransformer& timeTransformer;
 
     HorizontalSelector& horizontalSelector;
     VerticalSelector& verticalSelector;
-    FieldEditorSelector& fieldEditorSelector;
     StringPromptSelector& stringPromptSelector;
     ConfirmationSelector& confirmationSelector;
     

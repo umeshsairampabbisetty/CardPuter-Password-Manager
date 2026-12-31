@@ -19,7 +19,7 @@ fi
     src/Selectors/StringPromptSelector.cpp src/Selectors/VerticalSelector.cpp \
     src/Services/ProtectedVault.cpp src/Services/CryptoService.cpp src/Services/NvsService.cpp \
     src/Services/EntryService.cpp src/Services/CategoryService.cpp src/Repositories/*.cpp \
-    src/Transformers/JsonTransformer.cpp src/Transformers/ModelTransformer.cpp \
+    src/Transformers/JsonTransformer.cpp \
     "$@" -o "$tmp/vault"
 "$tmp/vault" "$tmp/example"
 node tests/host/vault-interop.cjs "$tmp/example"

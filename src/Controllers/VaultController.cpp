@@ -115,8 +115,7 @@ VaultController::VaultController(IView& display,
                                  CategoryService& categoryService, 
                                  EntryService& entryService,
                                  CryptoService& cryptoService,
-                                 JsonTransformer& jsonTransformer,
-                                 ModelTransformer& modelTransformer)
+                                 JsonTransformer& jsonTransformer)
     : display(display), 
       input(input), 
       horizontalSelector(horizontalSelector), 
@@ -128,8 +127,7 @@ VaultController::VaultController(IView& display,
       categoryService(categoryService), 
       entryService(entryService),
       cryptoService(cryptoService),
-      jsonTransformer(jsonTransformer),
-      modelTransformer(modelTransformer) {
+      jsonTransformer(jsonTransformer) {
     globalState.onVaultLock(lockBoth);
 }
 

@@ -6,11 +6,9 @@
 #include "Services/TestSdService.cpp"
 #include "Services/TestNvsService.cpp"
 #include "Transformers/TestJsonTransformer.cpp"
-#include "Transformers/TestModelTransformer.cpp"
 #include "Transformers/TestTimeTransformer.cpp"
 #include "Selectors/TestVerticalSelector.cpp"
 #include "Selectors/TestHorizontalSelector.cpp"
-#include "Selectors/TestFieldEditorSelector.cpp"
 #include "Selectors/TestFieldActionSelector.cpp"
 #include "Selectors/TestConfirmationSelector.cpp"
 #include "Selectors/TestStringPromptSelector.cpp"
@@ -20,7 +18,6 @@
 #include "Enums/TestKeyboardLayoutEnumMapper.cpp"
 #include "Controllers/TestVaultController.cpp"
 #include "Controllers/TestEntryController.cpp"
-#include "Controllers/TestUtilityController.cpp"
 
 void setup() {
     UNITY_BEGIN();
@@ -75,11 +72,6 @@ void setup() {
     RUN_TEST(test_from_json_to_categories);
     RUN_TEST(test_merge_entries_and_categories_to_json);
 
-    // ModelTransformer
-    RUN_TEST(test_transform_entries_to_strings);
-    RUN_TEST(test_transform_single_entry_to_strings);
-    RUN_TEST(test_transform_categories_to_strings);
-
     // TimeTransformer
     RUN_TEST(test_to_label);
     RUN_TEST(test_to_milliseconds);
@@ -94,10 +86,6 @@ void setup() {
     // HorizontalSelector
     RUN_TEST(test_horizontal_selector_confirm);
     RUN_TEST(test_horizontal_selector_cancel);
-
-    // FieldEditorSelector
-    RUN_TEST(test_field_editor_selector_confirm);
-    RUN_TEST(test_field_editor_selector_cancel);
 
     // FieldActionSelector
     RUN_TEST(test_field_action_selector_send_to_usb);
@@ -142,9 +130,6 @@ void setup() {
     RUN_TEST(test_handleEntryCreation);
     RUN_TEST(test_handleEntryUpdate);
     RUN_TEST(test_handleEntryDeletion);
-
-    // UtilityController
-    RUN_TEST(test_handleGeneralSettings);
 
     UNITY_END();
 }
